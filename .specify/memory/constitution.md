@@ -123,7 +123,7 @@ checkpoint.
 - This constitution is the highest-order project governance document. It supersedes
   informal practice when they conflict.
 - Technology choices, libraries, frameworks, coding conventions, and tooling belong in
-  `tech-stack.md`, guidelines, or decision logs — not in this constitution.
+  `docs/tech-stack.md`, guidelines, or decision logs — not in this constitution.
 - Amendments require: (1) a documented rationale, (2) identification of affected
   principles, (3) a semantic version bump per policy below, and (4) update of
   `LAST_AMENDED_DATE`.

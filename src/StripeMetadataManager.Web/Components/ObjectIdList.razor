@@ -1,0 +1,38 @@
+<div class="border border-gray-200 rounded-lg p-4">
+    <p class="text-sm text-gray-600 mb-2">Showing @DisplayedIds.Count of @TotalCount object IDs</p>
+    <ul class="font-mono text-xs space-y-1 max-h-64 overflow-y-auto">
+        @foreach (var id in DisplayedIds)
+        {
+            <li class="px-2 py-1 bg-gray-50 rounded">@id</li>
+        }
+    </ul>
+    @if (TotalCount > PageSize)
+    {
+        <div class="flex gap-2 mt-3">
+            <button @onclick="PrevPage" disabled="@(_page == 0)" class="px-3 py-1 text-sm border rounded disabled:opacity-50">Previous</button>
+            <span class="text-sm text-gray-600 py-1">Page @(_page + 1)</span>
+            <button @onclick="NextPage" disabled="@((_page + 1) * PageSize >= TotalCount)" class="px-3 py-1 text-sm border rounded disabled:opacity-50">Next</button>
+        </div>
+    }
+</div>
+
+@code {
+    [Parameter, EditorRequired] public string[] ObjectIds { get; set; } = [];
+    [Parameter] public int PageSize { get; set; } = 20;
+    [Parameter] public int MaxDisplay { get; set; } = 100;
+
+    private int _page = 0;
+
+    private int TotalCount => Math.Min(ObjectIds.Length, MaxDisplay);
+    private IReadOnlyList<string> DisplayedIds
+    {
+        get
+        {
+            var capped = ObjectIds.Take(MaxDisplay).ToArray();
+            return capped.Skip(_page * PageSize).Take(PageSize).ToList();
+        }
+    }
+
+    private void NextPage() => _page++;
+    private void PrevPage() => _page = Math.Max(0, _page - 1);
+}

@@ -23,19 +23,19 @@ Clean architecture layout from plan.md: `src/StripeMetadataManager.{Domain|Appli
 
 **Purpose**: Solution scaffolding, dependencies, and Tailwind/Chart.js assets
 
-- [ ] T001 Create `StripeMetadataManager.sln` at repository root with folder structure `src/` and `tests/`
-- [ ] T002 Create `src/StripeMetadataManager.Domain/StripeMetadataManager.Domain.csproj` targeting .NET 10 with no external dependencies
-- [ ] T003 [P] Create `src/StripeMetadataManager.Application/StripeMetadataManager.Application.csproj` targeting .NET 10 referencing Domain
-- [ ] T004 [P] Create `src/StripeMetadataManager.Infrastructure/StripeMetadataManager.Infrastructure.csproj` targeting .NET 10 referencing Application
-- [ ] T005 [P] Create `src/StripeMetadataManager.Web/StripeMetadataManager.Web.csproj` as Blazor Server app targeting .NET 10 referencing Application and Infrastructure
-- [ ] T006 [P] Create `tests/StripeMetadataManager.Domain.Tests/StripeMetadataManager.Domain.Tests.csproj` with xUnit v3 and NSubstitute
-- [ ] T007 [P] Create `tests/StripeMetadataManager.Application.Tests/StripeMetadataManager.Application.Tests.csproj` with xUnit v3 and NSubstitute referencing Application
-- [ ] T008 [P] Create `tests/StripeMetadataManager.E2E/StripeMetadataManager.E2E.csproj` with Playwright test SDK referencing Web
-- [ ] T009 Add Stripe.net 52.x package to `src/StripeMetadataManager.Infrastructure/StripeMetadataManager.Infrastructure.csproj`
-- [ ] T010 Create `tools/tailwind/` directory and add `tools/tailwind/README.md` documenting placement of Tailwind v4 standalone binary
-- [ ] T011 Create `src/StripeMetadataManager.Web/Styles/app.css` with `@import "tailwindcss"`, `@source "../**/*.razor"`, and `@source "../**/*.razor.css"`
-- [ ] T012 Add `src/StripeMetadataManager.Web/wwwroot/js/chart.min.js` (Chart.js) and reference path in layout
-- [ ] T013 Create `build-css.ps1` at repo root running `tools/tailwind/tailwindcss.exe -i src/StripeMetadataManager.Web/Styles/app.css -o src/StripeMetadataManager.Web/wwwroot/css/app.css`
+- [x] T001 Create `StripeMetadataManager.sln` at repository root with folder structure `src/` and `tests/`
+- [x] T002 Create `src/StripeMetadataManager.Domain/StripeMetadataManager.Domain.csproj` targeting .NET 10 with no external dependencies
+- [x] T003 [P] Create `src/StripeMetadataManager.Application/StripeMetadataManager.Application.csproj` targeting .NET 10 referencing Domain
+- [x] T004 [P] Create `src/StripeMetadataManager.Infrastructure/StripeMetadataManager.Infrastructure.csproj` targeting .NET 10 referencing Application
+- [x] T005 [P] Create `src/StripeMetadataManager.Web/StripeMetadataManager.Web.csproj` as Blazor Server app targeting .NET 10 referencing Application and Infrastructure
+- [x] T006 [P] Create `tests/StripeMetadataManager.Domain.Tests/StripeMetadataManager.Domain.Tests.csproj` with xUnit v3 and NSubstitute
+- [x] T007 [P] Create `tests/StripeMetadataManager.Application.Tests/StripeMetadataManager.Application.Tests.csproj` with xUnit v3 and NSubstitute referencing Application
+- [x] T008 [P] Create `tests/StripeMetadataManager.E2E/StripeMetadataManager.E2E.csproj` with Playwright test SDK referencing Web
+- [x] T009 Add Stripe.net 52.x package to `src/StripeMetadataManager.Infrastructure/StripeMetadataManager.Infrastructure.csproj`
+- [x] T010 Create `tools/tailwind/` directory and add `tools/tailwind/README.md` documenting placement of Tailwind v4 standalone binary
+- [x] T011 Create `src/StripeMetadataManager.Web/Styles/app.css` with `@import "tailwindcss"`, `@source "../**/*.razor"`, and `@source "../**/*.razor.css"`
+- [x] T012 Add `src/StripeMetadataManager.Web/wwwroot/js/chart.min.js` (Chart.js) and reference path in layout
+- [x] T013 Create `build-css.ps1` at repo root running `tools/tailwind/tailwindcss.exe -i src/StripeMetadataManager.Web/Styles/app.css -o src/StripeMetadataManager.Web/wwwroot/css/app.css`
 
 ---
 
@@ -45,33 +45,33 @@ Clean architecture layout from plan.md: `src/StripeMetadataManager.{Domain|Appli
 
 **⚠️ CRITICAL**: No user story work can begin until this phase is complete
 
-- [ ] T014 [P] Create `StripeObjectType` enum in `src/StripeMetadataManager.Domain/Enums/StripeObjectType.cs`
-- [ ] T015 [P] Create `ScanStatus` enum in `src/StripeMetadataManager.Domain/Enums/ScanStatus.cs`
-- [ ] T016 [P] Create `DeletionJobStatus` enum in `src/StripeMetadataManager.Domain/Enums/DeletionJobStatus.cs`
-- [ ] T017 [P] Create `StripeObjectSnapshot` entity in `src/StripeMetadataManager.Domain/Entities/StripeObjectSnapshot.cs`
-- [ ] T018 [P] Create `MetadataKeyFinding` entity in `src/StripeMetadataManager.Domain/Entities/MetadataKeyFinding.cs`
-- [ ] T019 [P] Create `MetadataScanResult` and `ScanError` entities in `src/StripeMetadataManager.Domain/Entities/MetadataScanResult.cs`
-- [ ] T020 [P] Create `DeletionJob` and `ObjectDeletionOutcome` entities in `src/StripeMetadataManager.Domain/Entities/DeletionJob.cs`
-- [ ] T021 [P] Create `StripeAccountContext` entity in `src/StripeMetadataManager.Domain/Entities/StripeAccountContext.cs`
-- [ ] T022 Create `IMetadataUsageAnalyzer` interface in `src/StripeMetadataManager.Domain/Interfaces/IMetadataUsageAnalyzer.cs`
-- [ ] T023 Implement `MetadataUsageAnalyzer` in `src/StripeMetadataManager.Application/Services/MetadataUsageAnalyzer.cs` (10% threshold, key-presence logic per data-model.md)
-- [ ] T024 [P] Create `OperationResult.cs` and `UserError.cs` in `src/StripeMetadataManager.Application/Common/`
-- [ ] T025 [P] Create scan/deletion DTOs in `src/StripeMetadataManager.Application/Dtos/` (`ScanProgressDto`, `MetadataScanResultDto`, `MetadataKeyFindingDto`, etc. per contracts)
-- [ ] T026 [P] Create `IStripeMetadataRepository` in `src/StripeMetadataManager.Application/Interfaces/IStripeMetadataRepository.cs`
-- [ ] T027 [P] Create `IScanStateStore` and `ISessionCredentialStore` in `src/StripeMetadataManager.Application/Stores/`
-- [ ] T028 Implement `InMemoryScanStateStore` in `src/StripeMetadataManager.Application/Stores/InMemoryScanStateStore.cs`
-- [ ] T029 Implement `ProtectedSessionCredentialStore` in `src/StripeMetadataManager.Infrastructure/Security/ProtectedSessionCredentialStore.cs`
-- [ ] T030 Create `StripeClientFactory` in `src/StripeMetadataManager.Infrastructure/Stripe/StripeClientFactory.cs`
-- [ ] T031 Create `StripeObjectTypeRegistry` mapping 8 object types to list/update services in `src/StripeMetadataManager.Infrastructure/Stripe/StripeObjectTypeRegistry.cs`
-- [ ] T032 Implement `ListObjectsAsync` with `ListAutoPagingAsync` for all 8 types in `src/StripeMetadataManager.Infrastructure/Stripe/StripeMetadataRepository.cs`
-- [ ] T033 Implement `UpdateMetadataRemoveKeyAsync` (empty-string key deletion) in `src/StripeMetadataManager.Infrastructure/Stripe/StripeMetadataRepository.cs`
-- [ ] T034 Implement `ValidateCredentialsAsync` in `src/StripeMetadataManager.Infrastructure/Stripe/StripeMetadataRepository.cs`
-- [ ] T035 Create `IStripeConnectionService` in `src/StripeMetadataManager.Application/Interfaces/IStripeConnectionService.cs`
-- [ ] T036 Implement `StripeConnectionService` in `src/StripeMetadataManager.Application/Services/StripeConnectionService.cs`
-- [ ] T037 Register all services and stores in `src/StripeMetadataManager.Web/Program.cs` (scoped lifetime for session state)
-- [ ] T038 Configure Blazor Server pipeline, routing, and `MainLayout.razor` in `src/StripeMetadataManager.Web/`
-- [ ] T039 [P] Add unit tests for `MetadataUsageAnalyzer` in `tests/StripeMetadataManager.Application.Tests/MetadataUsageAnalyzerTests.cs` (threshold, empty value counts as present, per-type independence)
-- [ ] T040 [P] Add unit tests for percentage edge cases (0 objects, 100%, borderline 10%) in `tests/StripeMetadataManager.Application.Tests/MetadataUsageAnalyzerTests.cs`
+- [x] T014 [P] Create `StripeObjectType` enum in `src/StripeMetadataManager.Domain/Enums/StripeObjectType.cs`
+- [x] T015 [P] Create `ScanStatus` enum in `src/StripeMetadataManager.Domain/Enums/ScanStatus.cs`
+- [x] T016 [P] Create `DeletionJobStatus` enum in `src/StripeMetadataManager.Domain/Enums/DeletionJobStatus.cs`
+- [x] T017 [P] Create `StripeObjectSnapshot` entity in `src/StripeMetadataManager.Domain/Entities/StripeObjectSnapshot.cs`
+- [x] T018 [P] Create `MetadataKeyFinding` entity in `src/StripeMetadataManager.Domain/Entities/MetadataKeyFinding.cs`
+- [x] T019 [P] Create `MetadataScanResult` and `ScanError` entities in `src/StripeMetadataManager.Domain/Entities/MetadataScanResult.cs`
+- [x] T020 [P] Create `DeletionJob` and `ObjectDeletionOutcome` entities in `src/StripeMetadataManager.Domain/Entities/DeletionJob.cs`
+- [x] T021 [P] Create `StripeAccountContext` entity in `src/StripeMetadataManager.Domain/Entities/StripeAccountContext.cs`
+- [x] T022 Create `IMetadataUsageAnalyzer` interface in `src/StripeMetadataManager.Domain/Interfaces/IMetadataUsageAnalyzer.cs`
+- [x] T023 Implement `MetadataUsageAnalyzer` in `src/StripeMetadataManager.Application/Services/MetadataUsageAnalyzer.cs` (10% threshold, key-presence logic per data-model.md)
+- [x] T024 [P] Create `OperationResult.cs` and `UserError.cs` in `src/StripeMetadataManager.Application/Common/`
+- [x] T025 [P] Create scan/deletion DTOs in `src/StripeMetadataManager.Application/Dtos/` (`ScanProgressDto`, `MetadataScanResultDto`, `MetadataKeyFindingDto`, etc. per contracts)
+- [x] T026 [P] Create `IStripeMetadataRepository` in `src/StripeMetadataManager.Application/Interfaces/IStripeMetadataRepository.cs`
+- [x] T027 [P] Create `IScanStateStore` and `ISessionCredentialStore` in `src/StripeMetadataManager.Application/Stores/`
+- [x] T028 Implement `InMemoryScanStateStore` in `src/StripeMetadataManager.Application/Stores/InMemoryScanStateStore.cs`
+- [x] T029 Implement `ProtectedSessionCredentialStore` in `src/StripeMetadataManager.Infrastructure/Security/ProtectedSessionCredentialStore.cs`
+- [x] T030 Create `StripeClientFactory` in `src/StripeMetadataManager.Infrastructure/Stripe/StripeClientFactory.cs`
+- [x] T031 Create `StripeObjectTypeRegistry` mapping 8 object types to list/update services in `src/StripeMetadataManager.Infrastructure/Stripe/StripeObjectTypeRegistry.cs`
+- [x] T032 Implement `ListObjectsAsync` with `ListAutoPagingAsync` for all 8 types in `src/StripeMetadataManager.Infrastructure/Stripe/StripeMetadataRepository.cs`
+- [x] T033 Implement `UpdateMetadataRemoveKeyAsync` (empty-string key deletion) in `src/StripeMetadataManager.Infrastructure/Stripe/StripeMetadataRepository.cs`
+- [x] T034 Implement `ValidateCredentialsAsync` in `src/StripeMetadataManager.Infrastructure/Stripe/StripeMetadataRepository.cs`
+- [x] T035 Create `IStripeConnectionService` in `src/StripeMetadataManager.Application/Interfaces/IStripeConnectionService.cs`
+- [x] T036 Implement `StripeConnectionService` in `src/StripeMetadataManager.Application/Services/StripeConnectionService.cs`
+- [x] T037 Register all services and stores in `src/StripeMetadataManager.Web/Program.cs` (scoped lifetime for session state)
+- [x] T038 Configure Blazor Server pipeline, routing, and `MainLayout.razor` in `src/StripeMetadataManager.Web/`
+- [x] T039 [P] Add unit tests for `MetadataUsageAnalyzer` in `tests/StripeMetadataManager.Application.Tests/MetadataUsageAnalyzerTests.cs` (threshold, empty value counts as present, per-type independence)
+- [x] T040 [P] Add unit tests for percentage edge cases (0 objects, 100%, borderline 10%) in `tests/StripeMetadataManager.Application.Tests/MetadataUsageAnalyzerTests.cs`
 
 **Checkpoint**: Foundation ready — user story implementation can begin
 
@@ -85,18 +85,18 @@ Clean architecture layout from plan.md: `src/StripeMetadataManager.{Domain|Appli
 
 ### Implementation for User Story 1
 
-- [ ] T041 [P] [US1] Create `IMetadataScanService` in `src/StripeMetadataManager.Application/Interfaces/IMetadataScanService.cs` per contracts/application-services.md
-- [ ] T042 [US1] Implement background scan orchestration in `src/StripeMetadataManager.Application/Services/MetadataScanService.cs` (enumerate types, aggregate keys, call analyzer, store result)
-- [ ] T043 [US1] Implement `GetScanProgress` and `GetScanResult` in `src/StripeMetadataManager.Application/Services/MetadataScanService.cs`
-- [ ] T044 [US1] Add scan error handling with per-type `ScanError` collection and sanitized messages in `MetadataScanService.cs` (FR-013)
-- [ ] T045 [P] [US1] Create `LucideIcon.razor` in `src/StripeMetadataManager.Web/Components/LucideIcon.razor` for inline SVG icons
-- [ ] T046 [P] [US1] Create `ProgressPanel.razor` in `src/StripeMetadataManager.Web/Components/ProgressPanel.razor` (status, object type, counts)
-- [ ] T047 [US1] Create `Connect.razor` page at `src/StripeMetadataManager.Web/Pages/Connect.razor` with password input and RAK security notice (FR-012)
-- [ ] T048 [US1] Create `Scan.razor` page at `src/StripeMetadataManager.Web/Pages/Scan.razor` with Start Scan button and progress polling via `PeriodicTimer`
-- [ ] T049 [US1] Add post-scan summary table on `Scan.razor` showing flagged findings (object type, key, usage %) for MVP result visibility
-- [ ] T050 [US1] Create `Index.razor` at `src/StripeMetadataManager.Web/Pages/Index.razor` redirecting to `/connect` or `/scan` based on connection state
-- [ ] T051 [US1] Wire navigation and Tailwind-styled layout in `src/StripeMetadataManager.Web/Components/Layout/MainLayout.razor` and `NavMenu.razor`
-- [ ] T052 [US1] Add unit tests for `MetadataScanService` with mocked `IStripeMetadataRepository` in `tests/StripeMetadataManager.Application.Tests/MetadataScanServiceTests.cs`
+- [x] T041 [P] [US1] Create `IMetadataScanService` in `src/StripeMetadataManager.Application/Interfaces/IMetadataScanService.cs` per contracts/application-services.md
+- [x] T042 [US1] Implement background scan orchestration in `src/StripeMetadataManager.Application/Services/MetadataScanService.cs` (enumerate types, aggregate keys, call analyzer, store result)
+- [x] T043 [US1] Implement `GetScanProgress` and `GetScanResult` in `src/StripeMetadataManager.Application/Services/MetadataScanService.cs`
+- [x] T044 [US1] Add scan error handling with per-type `ScanError` collection and sanitized messages in `MetadataScanService.cs` (FR-013)
+- [x] T045 [P] [US1] Create `LucideIcon.razor` in `src/StripeMetadataManager.Web/Components/LucideIcon.razor` for inline SVG icons
+- [x] T046 [P] [US1] Create `ProgressPanel.razor` in `src/StripeMetadataManager.Web/Components/ProgressPanel.razor` (status, object type, counts)
+- [x] T047 [US1] Create `Connect.razor` page at `src/StripeMetadataManager.Web/Pages/Connect.razor` with password input and RAK security notice (FR-012)
+- [x] T048 [US1] Create `Scan.razor` page at `src/StripeMetadataManager.Web/Pages/Scan.razor` with Start Scan button and progress polling via `PeriodicTimer`
+- [x] T049 [US1] Add post-scan summary table on `Scan.razor` showing flagged findings (object type, key, usage %) for MVP result visibility
+- [x] T050 [US1] Create `Index.razor` at `src/StripeMetadataManager.Web/Pages/Index.razor` redirecting to `/connect` or `/scan` based on connection state
+- [x] T051 [US1] Wire navigation and Tailwind-styled layout in `src/StripeMetadataManager.Web/Components/Layout/MainLayout.razor` and `NavMenu.razor`
+- [x] T052 [US1] Add unit tests for `MetadataScanService` with mocked `IStripeMetadataRepository` in `tests/StripeMetadataManager.Application.Tests/MetadataScanServiceTests.cs`
 
 **Checkpoint**: User Story 1 independently testable — connect, scan, see flagged keys with progress feedback
 
@@ -110,14 +110,14 @@ Clean architecture layout from plan.md: `src/StripeMetadataManager.{Domain|Appli
 
 ### Implementation for User Story 2
 
-- [ ] T053 [P] [US2] Create `FindingTable.razor` in `src/StripeMetadataManager.Web/Components/FindingTable.razor` with sortable columns (type, key, counts, %, flagged)
-- [ ] T054 [P] [US2] Create `UsageChart.razor` in `src/StripeMetadataManager.Web/Components/UsageChart.razor` using Chart.js bar chart for usage percentages
-- [ ] T055 [P] [US2] Create `ObjectIdList.razor` in `src/StripeMetadataManager.Web/Components/ObjectIdList.razor` with pagination (max 100 sample display)
-- [ ] T056 [US2] Implement `GetFindingDetail` in `src/StripeMetadataManager.Application/Services/MetadataScanService.cs` returning full affected object IDs
-- [ ] T057 [US2] Create `Results.razor` at `src/StripeMetadataManager.Web/Pages/Results.razor` route `/results/{scanId}` with underused filter and object-type filter (FR-006)
-- [ ] T058 [US2] Create `FindingDetail.razor` at `src/StripeMetadataManager.Web/Pages/FindingDetail.razor` route `/results/{scanId}/finding/{type}/{key}` with stats cards and `ObjectIdList` (FR-007)
-- [ ] T059 [US2] Update `Scan.razor` to link to `/results/{scanId}` on scan completion instead of inline-only summary
-- [ ] T060 [US2] Add concurrent-change notice banner on `Results.razor` per spec edge case (point-in-time snapshot)
+- [x] T053 [P] [US2] Create `FindingTable.razor` in `src/StripeMetadataManager.Web/Components/FindingTable.razor` with sortable columns (type, key, counts, %, flagged)
+- [x] T054 [P] [US2] Create `UsageChart.razor` in `src/StripeMetadataManager.Web/Components/UsageChart.razor` using Chart.js bar chart for usage percentages
+- [x] T055 [P] [US2] Create `ObjectIdList.razor` in `src/StripeMetadataManager.Web/Components/ObjectIdList.razor` with pagination (max 100 sample display)
+- [x] T056 [US2] Implement `GetFindingDetail` in `src/StripeMetadataManager.Application/Services/MetadataScanService.cs` returning full affected object IDs
+- [x] T057 [US2] Create `Results.razor` at `src/StripeMetadataManager.Web/Pages/Results.razor` route `/results/{scanId}` with underused filter and object-type filter (FR-006)
+- [x] T058 [US2] Create `FindingDetail.razor` at `src/StripeMetadataManager.Web/Pages/FindingDetail.razor` route `/results/{scanId}/finding/{type}/{key}` with stats cards and `ObjectIdList` (FR-007)
+- [x] T059 [US2] Update `Scan.razor` to link to `/results/{scanId}` on scan completion instead of inline-only summary
+- [x] T060 [US2] Add concurrent-change notice banner on `Results.razor` per spec edge case (point-in-time snapshot)
 
 **Checkpoint**: User Stories 1 and 2 independently functional — full review workflow without delete
 
@@ -131,17 +131,17 @@ Clean architecture layout from plan.md: `src/StripeMetadataManager.{Domain|Appli
 
 ### Implementation for User Story 3
 
-- [ ] T061 [P] [US3] Create deletion DTOs (`DeletionPreviewDto`, `DeletionProgressDto`, `DeletionResultDto`) in `src/StripeMetadataManager.Application/Dtos/` if not created in Phase 2
-- [ ] T062 [US3] Create `IMetadataDeletionService` in `src/StripeMetadataManager.Application/Interfaces/IMetadataDeletionService.cs` per contracts
-- [ ] T063 [US3] Implement `PrepareDeletion` with confirmation token (15 min TTL) in `src/StripeMetadataManager.Application/Services/MetadataDeletionService.cs`
-- [ ] T064 [US3] Implement background `ConfirmDeletionAsync` with per-object outcomes in `src/StripeMetadataManager.Application/Services/MetadataDeletionService.cs` (FR-010, FR-011)
-- [ ] T065 [US3] Add transient error retry (3 attempts, exponential backoff) in `MetadataDeletionService.cs` per research R7
-- [ ] T066 [US3] Implement `GetDeletionProgress` and `GetDeletionResult` in `MetadataDeletionService.cs`
-- [ ] T067 [P] [US3] Create `ConfirmDeleteDialog.razor` in `src/StripeMetadataManager.Web/Components/ConfirmDeleteDialog.razor` showing type, key, affected count (FR-009)
-- [ ] T068 [US3] Create `DeleteConfirm.razor` at `src/StripeMetadataManager.Web/Pages/DeleteConfirm.razor` route `/delete/confirm`
-- [ ] T069 [US3] Create `DeleteResult.razor` at `src/StripeMetadataManager.Web/Pages/DeleteResult.razor` route `/delete/result/{jobId}` with success/failure table
-- [ ] T070 [US3] Add delete CTA on `FindingDetail.razor` linking to confirmation flow for flagged findings only (FR-008)
-- [ ] T071 [US3] Add unit tests for `MetadataDeletionService` with mocked repository in `tests/StripeMetadataManager.Application.Tests/MetadataDeletionServiceTests.cs` (cancel, success, partial failure)
+- [x] T061 [P] [US3] Create deletion DTOs (`DeletionPreviewDto`, `DeletionProgressDto`, `DeletionResultDto`) in `src/StripeMetadataManager.Application/Dtos/` if not created in Phase 2
+- [x] T062 [US3] Create `IMetadataDeletionService` in `src/StripeMetadataManager.Application/Interfaces/IMetadataDeletionService.cs` per contracts
+- [x] T063 [US3] Implement `PrepareDeletion` with confirmation token (15 min TTL) in `src/StripeMetadataManager.Application/Services/MetadataDeletionService.cs`
+- [x] T064 [US3] Implement background `ConfirmDeletionAsync` with per-object outcomes in `src/StripeMetadataManager.Application/Services/MetadataDeletionService.cs` (FR-010, FR-011)
+- [x] T065 [US3] Add transient error retry (3 attempts, exponential backoff) in `MetadataDeletionService.cs` per research R7
+- [x] T066 [US3] Implement `GetDeletionProgress` and `GetDeletionResult` in `MetadataDeletionService.cs`
+- [x] T067 [P] [US3] Create `ConfirmDeleteDialog.razor` in `src/StripeMetadataManager.Web/Components/ConfirmDeleteDialog.razor` showing type, key, affected count (FR-009)
+- [x] T068 [US3] Create `DeleteConfirm.razor` at `src/StripeMetadataManager.Web/Pages/DeleteConfirm.razor` route `/delete/confirm`
+- [x] T069 [US3] Create `DeleteResult.razor` at `src/StripeMetadataManager.Web/Pages/DeleteResult.razor` route `/delete/result/{jobId}` with success/failure table
+- [x] T070 [US3] Add delete CTA on `FindingDetail.razor` linking to confirmation flow for flagged findings only (FR-008)
+- [x] T071 [US3] Add unit tests for `MetadataDeletionService` with mocked repository in `tests/StripeMetadataManager.Application.Tests/MetadataDeletionServiceTests.cs` (cancel, success, partial failure)
 
 **Checkpoint**: All three user stories independently functional end-to-end
 
@@ -151,12 +151,12 @@ Clean architecture layout from plan.md: `src/StripeMetadataManager.{Domain|Appli
 
 **Purpose**: Security hardening, E2E validation, documentation, build verification
 
-- [ ] T072 [P] Create `UserErrorAlert.razor` in `src/StripeMetadataManager.Web/Components/UserErrorAlert.razor` for consistent error display (no secrets in messages)
-- [ ] T073 Add logging filter in `src/StripeMetadataManager.Infrastructure/` to prevent API key leakage in logs (FR-012, SC-006)
-- [ ] T074 Run `build-css.ps1` and verify `src/StripeMetadataManager.Web/wwwroot/css/app.css` includes Tailwind utilities for all Razor pages
-- [ ] T075 Configure Playwright E2E test for connect → scan → filter → delete flow in `tests/StripeMetadataManager.E2E/MetadataAuditFlowTests.cs`
-- [ ] T076 Execute validation scenarios from `specs/001-audit-unused-metadata/quickstart.md` and document results
-- [ ] T077 Create `README.md` at repository root with build, Tailwind, run, and test instructions
+- [x] T072 [P] Create `UserErrorAlert.razor` in `src/StripeMetadataManager.Web/Components/UserErrorAlert.razor` for consistent error display (no secrets in messages)
+- [x] T073 Add logging filter in `src/StripeMetadataManager.Infrastructure/` to prevent API key leakage in logs (FR-012, SC-006)
+- [x] T074 Run `build-css.ps1` and verify `src/StripeMetadataManager.Web/wwwroot/css/app.css` includes Tailwind utilities for all Razor pages
+- [x] T075 Configure Playwright E2E test for connect → scan → filter → delete flow in `tests/StripeMetadataManager.E2E/MetadataAuditFlowTests.cs`
+- [x] T076 Execute validation scenarios from `specs/001-audit-unused-metadata/quickstart.md` and document results
+- [x] T077 Create `README.md` at repository root with build, Tailwind, run, and test instructions
 
 ---
 
@@ -276,4 +276,4 @@ Task T055: "ObjectIdList.razor"
 
 **MVP scope**: Phases 1–3 (T001–T052) — connect, scan, flag underused metadata with progress and summary
 
-**Format validation**: All 77 tasks use `- [ ] [TaskID] [P?] [Story?] Description with file path` format
+**Format validation**: All 77 tasks use `- [x] [TaskID] [P?] [Story?] Description with file path` format

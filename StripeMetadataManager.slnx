@@ -1,0 +1,15 @@
+<Solution>
+  <Project Path="StripeMetadataManager.AppHost/StripeMetadataManager.AppHost.csproj" />
+  <Project Path="StripeMetadataManager.ServiceDefaults/StripeMetadataManager.ServiceDefaults.csproj" />
+  <Folder Name="/src/">
+    <Project Path="src/StripeMetadataManager.Application/StripeMetadataManager.Application.csproj" />
+    <Project Path="src/StripeMetadataManager.Domain/StripeMetadataManager.Domain.csproj" />
+    <Project Path="src/StripeMetadataManager.Infrastructure/StripeMetadataManager.Infrastructure.csproj" />
+    <Project Path="src/StripeMetadataManager.Web/StripeMetadataManager.Web.csproj" />
+  </Folder>
+  <Folder Name="/tests/">
+    <Project Path="tests/StripeMetadataManager.Application.Tests/StripeMetadataManager.Application.Tests.csproj" />
+    <Project Path="tests/StripeMetadataManager.Domain.Tests/StripeMetadataManager.Domain.Tests.csproj" />
+    <Project Path="tests/StripeMetadataManager.E2E/StripeMetadataManager.E2E.csproj" />
+  </Folder>
+</Solution>

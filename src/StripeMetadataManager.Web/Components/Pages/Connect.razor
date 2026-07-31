@@ -1,0 +1,66 @@
+@page "/connect"
+@rendermode InteractiveServer
+@using StripeMetadataManager.Application.Interfaces
+@inject IStripeConnectionService ConnectionService
+@inject NavigationManager Navigation
+
+<div class="max-w-lg mx-auto mt-8 p-6 bg-white rounded-lg shadow">
+    <h1 class="text-2xl font-bold text-gray-900 mb-2">Connect to Stripe</h1>
+    <p class="text-sm text-gray-600 mb-6">
+        Enter a restricted API key (<code class="text-xs bg-gray-100 px-1">rk_</code>) with read/write access to Customers, Subscriptions, Products, Prices, Invoices, Payment Intents, Charges, and Refunds.
+    </p>
+
+    @if (!string.IsNullOrEmpty(_error))
+    {
+        <UserErrorAlert Message="@_error" />
+    }
+
+    <div class="mb-4 p-3 bg-amber-50 border border-amber-200 rounded text-sm text-amber-900">
+        <strong>Security:</strong> Your API key is stored only in this server session and is never written to disk or logged.
+        Use a <a href="https://docs.stripe.com/keys#limit-access" class="underline" target="_blank" rel="noopener">restricted key</a> with minimum required permissions.
+    </div>
+
+    <EditForm Model="_model" OnValidSubmit="ConnectAsync" class="space-y-4">
+        <div>
+            <label class="block text-sm font-medium text-gray-700 mb-1" for="apiKey">API Key</label>
+            <InputText id="apiKey" @bind-Value="_model.ApiKey" type="password" class="w-full border border-gray-300 rounded px-3 py-2" placeholder="rk_test_..." />
+        </div>
+        <button type="submit" disabled="@_connecting" class="w-full bg-indigo-600 text-white py-2 px-4 rounded hover:bg-indigo-700 disabled:opacity-50">
+            @(_connecting ? "Connecting..." : "Connect")
+        </button>
+    </EditForm>
+</div>
+
+@code {
+    private readonly ConnectModel _model = new();
+    private string? _error;
+    private bool _connecting;
+
+    private async Task ConnectAsync()
+    {
+        _error = null;
+        _connecting = true;
+        try
+        {
+            var result = await ConnectionService.ConnectAsync(_model.ApiKey);
+            if (result.Succeeded)
+            {
+                _model.ApiKey = string.Empty;
+                Navigation.NavigateTo("/scan");
+            }
+            else
+            {
+                _error = result.ErrorMessage ?? "Connection failed.";
+            }
+        }
+        finally
+        {
+            _connecting = false;
+        }
+    }
+
+    private sealed class ConnectModel
+    {
+        public string ApiKey { get; set; } = string.Empty;
+    }
+}

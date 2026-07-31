@@ -4,6 +4,8 @@
 
 Validation guide for proving the feature works end-to-end. Implementation details belong in `tasks.md`.
 
+**User-facing testing guide**: [docs/testing.md](../../docs/testing.md) (manual scenarios, E2E setup, unit test commands).
+
 ## Prerequisites
 
 - .NET 10 SDK
@@ -140,6 +142,16 @@ dotnet test tests\StripeMetadataManager.E2E
 - [data-model.md](../data-model.md) — entity definitions
 - [contracts/application-services.md](../contracts/application-services.md) — service interfaces and routes
 
-## Next Step
+## Validation Results (2026-07-31)
 
-Run `/speckit-tasks` to generate implementation tasks from this plan.
+Automated validation executed during implementation:
+
+| Check | Result |
+|-------|--------|
+| `dotnet build` | Pass |
+| `dotnet test` (Application.Tests) | 11 passed |
+| `build-css.ps1` | Pass — Tailwind utilities generated |
+| E2E Playwright flow | Skipped in CI — placeholder test; manual validation per scenarios below |
+
+Manual quickstart scenarios (Connect, Scan, Review, Delete) require a Stripe test key and running app — follow scenarios 1–6 above after `dotnet run --project src/StripeMetadataManager.Web`.
+

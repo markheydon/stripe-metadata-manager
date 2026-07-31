@@ -1,0 +1,91 @@
+@using StripeMetadataManager.Application.Dtos
+
+<table class="min-w-full text-sm border border-gray-200 rounded overflow-hidden">
+    <thead class="bg-gray-50">
+        <tr>
+            @foreach (var col in Columns)
+            {
+                <th class="px-3 py-2 text-left cursor-pointer hover:bg-gray-100" @onclick="() => SortBy(col.Key)">
+                    @col.Label @(SortColumn == col.Key ? (SortDescending ? "↓" : "↑") : "")
+                </th>
+            }
+        </tr>
+    </thead>
+    <tbody>
+        @foreach (var finding in SortedFindings)
+        {
+            <tr data-testid="finding-row" class="border-t border-gray-100 hover:bg-gray-50">
+                <td class="px-3 py-2">@finding.ObjectType</td>
+                <td class="px-3 py-2 font-mono text-xs">
+                    <a href="@GetFindingUrl(finding)" class="text-indigo-600 hover:underline">@finding.Key</a>
+                </td>
+                <td class="px-3 py-2">@finding.ObjectsWithKeyCount / @finding.TotalObjectCount</td>
+                <td class="px-3 py-2">@finding.UsagePercent.ToString("F1")%</td>
+                <td class="px-3 py-2">
+                    @if (finding.IsUnderused)
+                    {
+                        <span class="text-amber-700 bg-amber-50 px-2 py-0.5 rounded text-xs">Underused</span>
+                    }
+                    else
+                    {
+                        <span class="text-green-700 bg-green-50 px-2 py-0.5 rounded text-xs">OK</span>
+                    }
+                </td>
+            </tr>
+        }
+    </tbody>
+</table>
+
+@code {
+    [Parameter, EditorRequired] public Guid ScanId { get; set; }
+    [Parameter, EditorRequired] public MetadataKeyFindingDto[] Findings { get; set; } = [];
+
+    private string SortColumn { get; set; } = "UsagePercent";
+    private bool SortDescending { get; set; } = false;
+
+    private static readonly (string Key, string Label)[] Columns = new[]
+    {
+        ("ObjectType", "Type"),
+        ("Key", "Key"),
+        ("Counts", "With key / Total"),
+        ("UsagePercent", "Usage %"),
+        ("Flagged", "Status")
+    };
+
+    private IEnumerable<MetadataKeyFindingDto> SortedFindings
+    {
+        get
+        {
+            IEnumerable<MetadataKeyFindingDto> query = Findings;
+            query = SortDescending
+                ? query.OrderByDescending(f => GetSortValue(f, SortColumn))
+                : query.OrderBy(f => GetSortValue(f, SortColumn));
+            return query;
+        }
+    }
+
+    private void SortBy(string column)
+    {
+        if (SortColumn == column)
+            SortDescending = !SortDescending;
+        else
+        {
+            SortColumn = column;
+            SortDescending = false;
+        }
+    }
+
+    private static object GetSortValue(MetadataKeyFindingDto f, string column) =>
+        column switch
+        {
+            "ObjectType" => f.ObjectType,
+            "Key" => f.Key,
+            "Counts" => f.ObjectsWithKeyCount,
+            "UsagePercent" => f.UsagePercent,
+            "Flagged" => f.IsUnderused,
+            _ => f.Key
+        };
+
+    private string GetFindingUrl(MetadataKeyFindingDto finding) =>
+        $"/results/{ScanId}/finding/{Uri.EscapeDataString(finding.ObjectType)}/{Uri.EscapeDataString(finding.Key)}";
+}

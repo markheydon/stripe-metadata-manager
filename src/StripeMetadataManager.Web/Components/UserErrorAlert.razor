@@ -1,0 +1,11 @@
+@if (!string.IsNullOrEmpty(Message))
+{
+    <div class="mb-4 p-3 bg-red-50 border border-red-200 rounded flex items-start gap-2 text-red-800">
+        <LucideIcon Name="alert-circle" />
+        <span class="text-sm">@Message</span>
+    </div>
+}
+
+@code {
+    [Parameter] public string? Message { get; set; }
+}

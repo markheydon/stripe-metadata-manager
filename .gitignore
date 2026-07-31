@@ -1,0 +1,55 @@
+# Build results
+[Bb]in/
+[Oo]bj/
+[Ll]og/
+[Ll]ogs/
+*.user
+*.suo
+*.userosscache
+*.sln.docstates
+
+# .NET
+project.lock.json
+project.fragment.lock.json
+artifacts/
+*.nupkg
+*.snupkg
+
+# Node (if used locally)
+node_modules/
+
+# Environment and secrets
+.env
+.env.*
+!.env.example
+*.pfx
+
+# IDE
+.vs/
+.idea/
+*.swp
+*.swo
+.vscode/*
+!.vscode/extensions.json
+!.vscode/settings.json
+
+# OS
+.DS_Store
+Thumbs.db
+Desktop.ini
+
+# Test / coverage
+TestResults/
+coverage/
+*.trx
+
+# Tailwind binary (large; download via tools/tailwind/README.md)
+tools/tailwind/tailwindcss
+tools/tailwind/tailwindcss.exe
+
+# Playwright
+playwright-report/
+test-results/
+
+# Spec Kit / Cursor local
+.cursor/
