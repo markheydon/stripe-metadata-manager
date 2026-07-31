@@ -1,3 +1,4 @@
+using Microsoft.Extensions.DependencyInjection;
 using StripeMetadataManager.Application.Dtos;
 using StripeMetadataManager.Application.Interfaces;
 using StripeMetadataManager.Application.Stores;
@@ -11,22 +12,21 @@ public sealed class MetadataDeletionService : IMetadataDeletionService
   public const int ConfirmationTokenTtlMinutes = 15;
   public const int MaxRetryAttempts = 3;
 
-  private readonly IStripeMetadataRepository _repository;
-  private readonly IScanStateStore _scanStateStore;
-  private readonly ScanResultCache _resultCache;
-  private readonly Dictionary<Guid, DeletionConfirmation> _confirmations = new();
-  private readonly Dictionary<Guid, DeletionJob> _jobs = new();
-  private readonly Dictionary<Guid, DeletionProgress> _jobProgress = new();
+  private readonly IServiceScopeFactory _scopeFactory;
+  private readonly SessionContext _sessionContext;
+  private readonly SessionStateRegistry _registry;
 
   public MetadataDeletionService(
-      IStripeMetadataRepository repository,
-      IScanStateStore scanStateStore,
-      ScanResultCache resultCache)
+      IServiceScopeFactory scopeFactory,
+      SessionContext sessionContext,
+      SessionStateRegistry registry)
   {
-    _repository = repository;
-    _scanStateStore = scanStateStore;
-    _resultCache = resultCache;
+    _scopeFactory = scopeFactory;
+    _sessionContext = sessionContext;
+    _registry = registry;
   }
+
+  private SessionState State => _registry.GetOrCreate(_sessionContext.SessionId);
 
   public DeletionPreviewDto PrepareDeletion(Guid scanId, string objectType, string key)
   {
@@ -34,15 +34,21 @@ public sealed class MetadataDeletionService : IMetadataDeletionService
     if (detail is null)
       throw new InvalidOperationException("Finding not found for the current scan.");
 
+    if (!detail.IsUnderused)
+      throw new InvalidOperationException("Only underused metadata keys can be deleted.");
+
     if (detail.AffectedObjectIds.Length == 0)
       throw new InvalidOperationException("No objects are affected by this metadata key.");
 
+    if (!Enum.TryParse<StripeObjectType>(objectType, ignoreCase: true, out var parsedType))
+      throw new InvalidOperationException("Invalid object type.");
+
     var token = Guid.NewGuid();
-    _confirmations[token] = new DeletionConfirmation
+    State.Confirmations[token] = new DeletionConfirmationState
     {
       Token = token,
       ScanId = scanId,
-      ObjectType = Enum.Parse<StripeObjectType>(objectType),
+      ObjectType = parsedType,
       MetadataKey = key,
       TargetObjectIds = detail.AffectedObjectIds,
       CreatedAt = DateTime.UtcNow
@@ -59,12 +65,12 @@ public sealed class MetadataDeletionService : IMetadataDeletionService
 
   public DeletionPreviewDto? GetDeletionPreview(Guid confirmationToken)
   {
-    if (!_confirmations.TryGetValue(confirmationToken, out var confirmation))
+    if (!State.Confirmations.TryGetValue(confirmationToken, out var confirmation))
       return null;
 
     if (DateTime.UtcNow - confirmation.CreatedAt > TimeSpan.FromMinutes(ConfirmationTokenTtlMinutes))
     {
-      _confirmations.Remove(confirmationToken);
+      State.Confirmations.Remove(confirmationToken);
       return null;
     }
 
@@ -79,16 +85,16 @@ public sealed class MetadataDeletionService : IMetadataDeletionService
 
   public Task<Guid> ConfirmDeletionAsync(Guid confirmationToken, CancellationToken cancellationToken = default)
   {
-    if (!_confirmations.TryGetValue(confirmationToken, out var confirmation))
+    if (!State.Confirmations.TryGetValue(confirmationToken, out var confirmation))
       throw new InvalidOperationException("Invalid or expired confirmation token.");
 
     if (DateTime.UtcNow - confirmation.CreatedAt > TimeSpan.FromMinutes(ConfirmationTokenTtlMinutes))
     {
-      _confirmations.Remove(confirmationToken);
+      State.Confirmations.Remove(confirmationToken);
       throw new InvalidOperationException("Confirmation token has expired. Please prepare deletion again.");
     }
 
-    _confirmations.Remove(confirmationToken);
+    State.Confirmations.Remove(confirmationToken);
 
     var jobId = Guid.NewGuid();
     var job = new DeletionJob
@@ -101,8 +107,8 @@ public sealed class MetadataDeletionService : IMetadataDeletionService
       StartedAt = DateTime.UtcNow
     };
 
-    _jobs[jobId] = job;
-    _jobProgress[jobId] = new DeletionProgress
+    State.Jobs[jobId] = job;
+    State.JobProgress[jobId] = new DeletionProgress
     {
       JobId = jobId,
       ProcessedCount = 0,
@@ -110,20 +116,27 @@ public sealed class MetadataDeletionService : IMetadataDeletionService
       Status = DeletionJobStatus.Running
     };
 
-    _ = Task.Run(async () => await RunDeletionAsync(jobId, confirmation, cancellationToken), cancellationToken);
+    var sessionId = _sessionContext.SessionId;
+    _ = Task.Run(async () =>
+    {
+      using var ambient = AmbientSessionScope.Begin(sessionId);
+      await using var scope = _scopeFactory.CreateAsyncScope();
+      var repository = scope.ServiceProvider.GetRequiredService<IStripeMetadataRepository>();
+      await RunDeletionAsync(sessionId, jobId, confirmation, repository, CancellationToken.None);
+    }, CancellationToken.None);
 
     return Task.FromResult(jobId);
   }
 
   public DeletionProgressDto GetDeletionProgress(Guid jobId)
   {
-    if (!_jobProgress.TryGetValue(jobId, out var progress))
+    if (!State.JobProgress.TryGetValue(jobId, out var progress))
       return new DeletionProgressDto
       {
         JobId = jobId,
         ProcessedCount = 0,
         TotalCount = 0,
-        Status = DeletionJobStatus.Failed.ToString()
+        Status = "NotFound"
       };
 
     return new DeletionProgressDto
@@ -137,7 +150,7 @@ public sealed class MetadataDeletionService : IMetadataDeletionService
 
   public DeletionResultDto? GetDeletionResult(Guid jobId)
   {
-    if (!_jobs.TryGetValue(jobId, out var job))
+    if (!State.Jobs.TryGetValue(jobId, out var job))
       return null;
 
     if (job.Status is not DeletionJobStatus.Completed and not DeletionJobStatus.Failed)
@@ -163,42 +176,60 @@ public sealed class MetadataDeletionService : IMetadataDeletionService
     };
   }
 
-  private async Task RunDeletionAsync(Guid jobId, DeletionConfirmation confirmation, CancellationToken cancellationToken)
+  private async Task RunDeletionAsync(
+      Guid sessionId,
+      Guid jobId,
+      DeletionConfirmationState confirmation,
+      IStripeMetadataRepository repository,
+      CancellationToken cancellationToken)
   {
+    var state = _registry.GetOrCreate(sessionId);
     var outcomes = new List<ObjectDeletionOutcome>();
-    var progress = _jobProgress[jobId];
+    var progress = state.JobProgress[jobId];
+    var jobStatus = DeletionJobStatus.Completed;
 
-    foreach (var objectId in confirmation.TargetObjectIds)
+    try
     {
-      cancellationToken.ThrowIfCancellationRequested();
+      foreach (var objectId in confirmation.TargetObjectIds)
+      {
+        cancellationToken.ThrowIfCancellationRequested();
 
-      var outcome = await DeleteWithRetryAsync(
-          confirmation.ObjectType,
-          objectId,
-          confirmation.MetadataKey,
-          cancellationToken);
+        var outcome = await DeleteWithRetryAsync(
+            repository,
+            confirmation.ObjectType,
+            objectId,
+            confirmation.MetadataKey,
+            cancellationToken);
 
-      outcomes.Add(outcome);
-      progress.ProcessedCount++;
+        outcomes.Add(outcome);
+        progress.ProcessedCount++;
+      }
+
+      var successCount = outcomes.Count(o => o.Succeeded);
+      if (successCount == 0)
+        jobStatus = DeletionJobStatus.Failed;
+    }
+    catch (Exception)
+    {
+      jobStatus = DeletionJobStatus.Failed;
     }
 
-    var completedJob = new DeletionJob
+    state.Jobs[jobId] = new DeletionJob
     {
       JobId = jobId,
       ObjectType = confirmation.ObjectType,
       MetadataKey = confirmation.MetadataKey,
       TargetObjectIds = confirmation.TargetObjectIds,
-      Status = DeletionJobStatus.Completed,
-      StartedAt = _jobs[jobId].StartedAt,
+      Status = jobStatus,
+      StartedAt = state.Jobs[jobId].StartedAt,
       CompletedAt = DateTime.UtcNow,
       Outcomes = outcomes
     };
-
-    _jobs[jobId] = completedJob;
-    progress.Status = DeletionJobStatus.Completed;
+    progress.Status = jobStatus;
   }
 
-  private async Task<ObjectDeletionOutcome> DeleteWithRetryAsync(
+  private static async Task<ObjectDeletionOutcome> DeleteWithRetryAsync(
+      IStripeMetadataRepository repository,
       StripeObjectType objectType,
       string objectId,
       string metadataKey,
@@ -210,7 +241,7 @@ public sealed class MetadataDeletionService : IMetadataDeletionService
     {
       try
       {
-        var result = await _repository.UpdateMetadataRemoveKeyAsync(
+        var result = await repository.UpdateMetadataRemoveKeyAsync(
             objectType, objectId, metadataKey, cancellationToken);
 
         if (result.Succeeded)
@@ -262,8 +293,9 @@ public sealed class MetadataDeletionService : IMetadataDeletionService
 
   private MetadataKeyFindingDetailDto? GetFindingFromScan(Guid scanId, string objectType, string key)
   {
-    var result = _resultCache.Get(scanId)
-        ?? (_scanStateStore.ScanResult?.ScanId == scanId ? _scanStateStore.ScanResult : null);
+    var cache = new ScanResultCache(_sessionContext, _registry);
+    var result = cache.Get(scanId)
+        ?? (State.ScanResult?.ScanId == scanId ? State.ScanResult : null);
     if (result is null || result.Status is not ScanStatus.Completed and not ScanStatus.Failed)
       return null;
 
@@ -294,15 +326,5 @@ public sealed class MetadataDeletionService : IMetadataDeletionService
       return "A Stripe API error occurred during deletion.";
 
     return message;
-  }
-
-  private sealed class DeletionConfirmation
-  {
-    public required Guid Token { get; init; }
-    public Guid ScanId { get; init; }
-    public StripeObjectType ObjectType { get; init; }
-    public required string MetadataKey { get; init; }
-    public required string[] TargetObjectIds { get; init; }
-    public DateTime CreatedAt { get; init; }
   }
 }

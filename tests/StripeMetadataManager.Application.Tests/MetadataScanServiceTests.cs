@@ -5,7 +5,6 @@ using StripeMetadataManager.Application.Services;
 using StripeMetadataManager.Application.Stores;
 using StripeMetadataManager.Domain.Entities;
 using StripeMetadataManager.Domain.Enums;
-using StripeMetadataManager.Domain.Interfaces;
 
 namespace StripeMetadataManager.Application.Tests;
 
@@ -14,24 +13,19 @@ public class MetadataScanServiceTests
     [Fact]
     public async Task GetScanResult_reads_from_cache_after_scoped_store_cleared()
     {
-        var connection = Substitute.For<IStripeConnectionService>();
-        connection.IsConnected.Returns(true);
-
         var repository = Substitute.For<IStripeMetadataRepository>();
         repository.ListObjectsAsync(StripeObjectType.Customer, Arg.Any<CancellationToken>())
             .Returns(CreateCustomerSnapshots(20, 1, "legacy"));
         repository.ListObjectsAsync(Arg.Is<StripeObjectType>(t => t != StripeObjectType.Customer), Arg.Any<CancellationToken>())
             .Returns(EmptyAsyncEnumerable());
 
-        var analyzer = new MetadataUsageAnalyzer();
-        var store = new InMemoryScanStateStore();
-        var cache = new ScanResultCache();
-        var service = new MetadataScanService(connection, repository, analyzer, store, cache);
+        var (service, store, _, _) = TestServiceFactory.CreateScanService(repository);
 
         var scanId = await service.StartScanAsync();
         await WaitForScanCompletion(service, scanId);
 
-        store.Clear();
+        store.ScanResult = null;
+        store.CurrentScanId = null;
 
         var result = service.GetScanResult(scanId);
         Assert.NotNull(result);
@@ -41,19 +35,13 @@ public class MetadataScanServiceTests
     [Fact]
     public async Task StartScan_completes_with_findings_from_repository()
     {
-        var connection = Substitute.For<IStripeConnectionService>();
-        connection.IsConnected.Returns(true);
-
         var repository = Substitute.For<IStripeMetadataRepository>();
         repository.ListObjectsAsync(StripeObjectType.Customer, Arg.Any<CancellationToken>())
             .Returns(CreateCustomerSnapshots(20, 1, "legacy"));
         repository.ListObjectsAsync(Arg.Is<StripeObjectType>(t => t != StripeObjectType.Customer), Arg.Any<CancellationToken>())
             .Returns(EmptyAsyncEnumerable());
 
-        var analyzer = new MetadataUsageAnalyzer();
-        var store = new InMemoryScanStateStore();
-        var cache = new ScanResultCache();
-        var service = new MetadataScanService(connection, repository, analyzer, store, cache);
+        var (service, _, _, _) = TestServiceFactory.CreateScanService(repository);
 
         var scanId = await service.StartScanAsync();
         await WaitForScanCompletion(service, scanId);

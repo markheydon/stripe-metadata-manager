@@ -96,6 +96,27 @@ public sealed class MetadataAuditFlowTests
     }
 
     [Fact]
+    public async Task Delete_flow_reaches_confirmation_for_underused_finding()
+    {
+        if (!E2ETestConfig.IsConfigured)
+            return;
+        Assert.True(_session.IsReady);
+
+        if (!_session.HasUnderusedFinding || string.IsNullOrEmpty(_session.FirstUnderusedFindingKey))
+            return;
+
+        await using var scope = await _session.OpenPageAsync();
+        await scope.Page.GotoAsync(
+            $"{_session.BaseUrl}/results/{_session.ScanId}/finding/Customer/{Uri.EscapeDataString(_session.FirstUnderusedFindingKey)}");
+        await PlaywrightTestHelpers.WaitForBlazorInteractiveAsync(scope.Page);
+
+        await scope.Page.GetByRole(AriaRole.Button, new() { Name = "Delete metadata key" }).ClickAsync();
+        await scope.Page.WaitForURLAsync("**/delete/confirm**");
+        await scope.Page.GetByRole(AriaRole.Heading, new() { Name = "Confirm deletion" }).WaitForAsync();
+        Assert.Contains(_session.FirstUnderusedFindingKey, await scope.Page.ContentAsync());
+    }
+
+    [Fact]
     public async Task Scan_page_is_usable_after_connect()
     {
         if (!E2ETestConfig.IsConfigured)

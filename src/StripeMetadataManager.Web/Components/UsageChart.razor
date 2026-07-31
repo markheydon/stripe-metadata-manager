@@ -1,5 +1,6 @@
 @using StripeMetadataManager.Application.Dtos
 @inject IJSRuntime JS
+@implements IAsyncDisposable
 
 <div class="p-4 bg-white border border-gray-200 rounded-lg">
     <h3 class="text-sm font-semibold text-gray-700 mb-3">Usage by key</h3>
@@ -11,12 +12,23 @@
     [Parameter] public int MaxItems { get; set; } = 15;
 
     private string CanvasId { get; set; } = $"chart-{Guid.NewGuid():N}";
+    private string? _lastRenderedSignature;
 
-    protected override async Task OnAfterRenderAsync(bool firstRender)
+    protected override async Task OnParametersSetAsync()
     {
-        if (!firstRender || Findings.Length == 0)
+        var signature = BuildSignature();
+        if (signature == _lastRenderedSignature || Findings.Length == 0)
             return;
 
+        _lastRenderedSignature = signature;
+        await RenderChartAsync();
+    }
+
+    private string BuildSignature() =>
+        string.Join("|", Findings.Select(f => $"{f.ObjectType}:{f.Key}:{f.UsagePercent}:{f.IsUnderused}"));
+
+    private async Task RenderChartAsync()
+    {
         var items = Findings
             .OrderByDescending(f => f.UsagePercent)
             .Take(MaxItems)
@@ -27,4 +39,6 @@
 
         await JS.InvokeVoidAsync("stripeMetadataCharts.renderBarChart", CanvasId, labels, data);
     }
+
+    public ValueTask DisposeAsync() => ValueTask.CompletedTask;
 }

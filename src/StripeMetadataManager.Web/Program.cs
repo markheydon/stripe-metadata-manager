@@ -1,5 +1,7 @@
+using Microsoft.AspNetCore.Components.Server.Circuits;
 using StripeMetadataManager.Application;
 using StripeMetadataManager.Infrastructure;
+using StripeMetadataManager.Web;
 using StripeMetadataManager.Web.Components;
 
 var builder = WebApplication.CreateBuilder(args);
@@ -12,6 +14,7 @@ builder.Services.AddRazorComponents()
 
 builder.Services.AddApplication();
 builder.Services.AddInfrastructure();
+builder.Services.AddScoped<CircuitHandler, CircuitDisconnectHandler>();
 
 var app = builder.Build();
 

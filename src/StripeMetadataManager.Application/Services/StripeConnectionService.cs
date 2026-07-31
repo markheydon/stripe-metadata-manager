@@ -10,17 +10,23 @@ public sealed class StripeConnectionService : IStripeConnectionService
     private readonly IStripeMetadataRepository _repository;
     private readonly IScanStateStore _scanStateStore;
     private readonly ScanResultCache _resultCache;
+    private readonly SessionContext _sessionContext;
+    private readonly SessionStateRegistry _registry;
 
     public StripeConnectionService(
         ISessionCredentialStore credentialStore,
         IStripeMetadataRepository repository,
         IScanStateStore scanStateStore,
-        ScanResultCache resultCache)
+        ScanResultCache resultCache,
+        SessionContext sessionContext,
+        SessionStateRegistry registry)
     {
         _credentialStore = credentialStore;
         _repository = repository;
         _scanStateStore = scanStateStore;
         _resultCache = resultCache;
+        _sessionContext = sessionContext;
+        _registry = registry;
     }
 
     public bool IsConnected => _credentialStore.HasCredentials && _credentialStore.AccountContext is not null;
@@ -74,6 +80,7 @@ public sealed class StripeConnectionService : IStripeConnectionService
         _credentialStore.Clear();
         _scanStateStore.Clear();
         _resultCache.Clear();
+        _registry.TryRemove(_sessionContext.SessionId);
     }
 
     private static string SanitizeError(string message)

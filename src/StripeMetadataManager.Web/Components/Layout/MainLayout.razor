@@ -1,12 +1,19 @@
 ﻿@inherits LayoutComponentBase
+@using StripeMetadataManager.Application.Interfaces
+@inject IStripeConnectionService ConnectionService
+@inject NavigationManager Navigation
 
 <div class="min-h-screen bg-gray-100">
     <header class="bg-white border-b border-gray-200 shadow-sm">
         <div class="max-w-5xl mx-auto px-4 py-3 flex items-center justify-between">
             <a href="/" class="text-lg font-bold text-indigo-700">Stripe Metadata Manager</a>
-            <nav class="flex gap-4 text-sm">
+            <nav class="flex items-center gap-4 text-sm">
                 <a href="/connect" class="text-gray-600 hover:text-indigo-600">Connect</a>
                 <a href="/scan" class="text-gray-600 hover:text-indigo-600">Scan</a>
+                @if (ConnectionService.IsConnected)
+                {
+                    <button @onclick="DisconnectAsync" class="text-red-600 hover:text-red-800">Disconnect</button>
+                }
             </nav>
         </div>
     </header>
@@ -20,3 +27,11 @@
     <a href="." class="reload">Reload</a>
     <span class="dismiss">🗙</span>
 </div>
+
+@code {
+    private void DisconnectAsync()
+    {
+        ConnectionService.Disconnect();
+        Navigation.NavigateTo("/connect");
+    }
+}

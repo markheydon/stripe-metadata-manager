@@ -5,6 +5,7 @@
   <ItemGroup>
     <!-- Application / Infrastructure -->
     <PackageVersion Include="Microsoft.AspNetCore.DataProtection" Version="10.0.10" />
+    <PackageVersion Include="Microsoft.Extensions.DependencyInjection" Version="10.0.10" />
     <PackageVersion Include="Microsoft.Extensions.DependencyInjection.Abstractions" Version="10.0.10" />
     <PackageVersion Include="Stripe.net" Version="52.2.0" />
 

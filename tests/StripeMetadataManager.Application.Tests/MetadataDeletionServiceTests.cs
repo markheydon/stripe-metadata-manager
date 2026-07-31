@@ -13,28 +13,62 @@ public class MetadataDeletionServiceTests
     [Fact]
     public void PrepareDeletion_returns_preview_with_token()
     {
-        var (store, cache) = CreateStoresWithScanResult();
-
         var repository = Substitute.For<IStripeMetadataRepository>();
-        var service = new MetadataDeletionService(repository, store, cache);
+        var scanResult = CreateScanResult(isUnderused: true);
+        var (service, _, _, _, _) = TestServiceFactory.CreateDeletionService(repository, scanResult);
 
-        var preview = service.PrepareDeletion(store.ScanResult!.ScanId, "Customer", "legacy_id");
+        var preview = service.PrepareDeletion(scanResult.ScanId, "Customer", "legacy_id");
         Assert.Equal(2, preview.AffectedCount);
         Assert.NotEqual(Guid.Empty, preview.ConfirmationToken);
     }
 
     [Fact]
+    public void PrepareDeletion_rejects_non_underused_key()
+    {
+        var repository = Substitute.For<IStripeMetadataRepository>();
+        var scanResult = CreateScanResult(isUnderused: false);
+        var (service, _, _, _, _) = TestServiceFactory.CreateDeletionService(repository, scanResult);
+
+        var ex = Assert.Throws<InvalidOperationException>(() =>
+            service.PrepareDeletion(scanResult.ScanId, "Customer", "legacy_id"));
+        Assert.Contains("underused", ex.Message, StringComparison.OrdinalIgnoreCase);
+    }
+
+    [Fact]
+    public void GetDeletionPreview_returns_null_for_expired_token()
+    {
+        var repository = Substitute.For<IStripeMetadataRepository>();
+        var scanResult = CreateScanResult(isUnderused: true);
+        var (service, _, _, registry, session) = TestServiceFactory.CreateDeletionService(repository, scanResult);
+
+        var preview = service.PrepareDeletion(scanResult.ScanId, "Customer", "legacy_id");
+        var token = preview.ConfirmationToken;
+        var confirmation = registry.GetOrCreate(session.SessionId).Confirmations[token];
+        registry.GetOrCreate(session.SessionId).Confirmations[token] = new DeletionConfirmationState
+        {
+            Token = confirmation.Token,
+            ScanId = confirmation.ScanId,
+            ObjectType = confirmation.ObjectType,
+            MetadataKey = confirmation.MetadataKey,
+            TargetObjectIds = confirmation.TargetObjectIds,
+            CreatedAt = DateTime.UtcNow.AddMinutes(-(MetadataDeletionService.ConfirmationTokenTtlMinutes + 1))
+        };
+
+        Assert.Null(service.GetDeletionPreview(token));
+    }
+
+    [Fact]
     public async Task ConfirmDeletion_reports_success()
     {
-        var (store, cache) = CreateStoresWithScanResult();
-
         var repository = Substitute.For<IStripeMetadataRepository>();
+        var scanResult = CreateScanResult(isUnderused: true);
+        var (service, _, _, _, _) = TestServiceFactory.CreateDeletionService(repository, scanResult);
+
         repository.UpdateMetadataRemoveKeyAsync(
             StripeObjectType.Customer, Arg.Any<string>(), "legacy_id", Arg.Any<CancellationToken>())
             .Returns(new StripeUpdateResult { Succeeded = true });
 
-        var service = new MetadataDeletionService(repository, store, cache);
-        var preview = service.PrepareDeletion(store.ScanResult!.ScanId, "Customer", "legacy_id");
+        var preview = service.PrepareDeletion(scanResult.ScanId, "Customer", "legacy_id");
         var jobId = await service.ConfirmDeletionAsync(preview.ConfirmationToken);
 
         await WaitForDeletionCompletion(service, jobId);
@@ -42,14 +76,16 @@ public class MetadataDeletionServiceTests
         Assert.NotNull(result);
         Assert.Equal(2, result!.SuccessCount);
         Assert.Equal(0, result.FailureCount);
+        Assert.Equal("Completed", result.Status);
     }
 
     [Fact]
     public async Task ConfirmDeletion_reports_partial_failure()
     {
-        var (store, cache) = CreateStoresWithScanResult();
-
         var repository = Substitute.For<IStripeMetadataRepository>();
+        var scanResult = CreateScanResult(isUnderused: true);
+        var (service, _, _, _, _) = TestServiceFactory.CreateDeletionService(repository, scanResult);
+
         repository.UpdateMetadataRemoveKeyAsync(
             StripeObjectType.Customer, "cus_1", "legacy_id", Arg.Any<CancellationToken>())
             .Returns(new StripeUpdateResult { Succeeded = true });
@@ -57,8 +93,7 @@ public class MetadataDeletionServiceTests
             StripeObjectType.Customer, "cus_2", "legacy_id", Arg.Any<CancellationToken>())
             .Returns(new StripeUpdateResult { Succeeded = false, ErrorMessage = "Permission denied" });
 
-        var service = new MetadataDeletionService(repository, store, cache);
-        var preview = service.PrepareDeletion(store.ScanResult!.ScanId, "Customer", "legacy_id");
+        var preview = service.PrepareDeletion(scanResult.ScanId, "Customer", "legacy_id");
         var jobId = await service.ConfirmDeletionAsync(preview.ConfirmationToken);
 
         await WaitForDeletionCompletion(service, jobId);
@@ -66,19 +101,54 @@ public class MetadataDeletionServiceTests
         Assert.NotNull(result);
         Assert.Equal(1, result!.SuccessCount);
         Assert.Equal(1, result.FailureCount);
+        Assert.Equal("Completed", result.Status);
     }
 
-    private static (InMemoryScanStateStore Store, ScanResultCache Cache) CreateStoresWithScanResult()
+    [Fact]
+    public async Task ConfirmDeletion_marks_job_failed_when_all_objects_fail()
     {
-        var store = new InMemoryScanStateStore();
-        var cache = new ScanResultCache();
-        var scanResult = CreateScanResult();
-        store.ScanResult = scanResult;
-        cache.Save(scanResult);
-        return (store, cache);
+        var repository = Substitute.For<IStripeMetadataRepository>();
+        var scanResult = CreateScanResult(isUnderused: true);
+        var (service, _, _, _, _) = TestServiceFactory.CreateDeletionService(repository, scanResult);
+
+        repository.UpdateMetadataRemoveKeyAsync(
+            StripeObjectType.Customer, Arg.Any<string>(), "legacy_id", Arg.Any<CancellationToken>())
+            .Returns(new StripeUpdateResult { Succeeded = false, ErrorMessage = "Permission denied" });
+
+        var preview = service.PrepareDeletion(scanResult.ScanId, "Customer", "legacy_id");
+        var jobId = await service.ConfirmDeletionAsync(preview.ConfirmationToken);
+
+        await WaitForDeletionCompletion(service, jobId);
+        var result = service.GetDeletionResult(jobId);
+        Assert.NotNull(result);
+        Assert.Equal(0, result!.SuccessCount);
+        Assert.Equal(2, result.FailureCount);
+        Assert.Equal("Failed", result.Status);
     }
 
-    private static MetadataScanResult CreateScanResult()
+    [Fact]
+    public void GetDeletionProgress_returns_not_found_for_unknown_job()
+    {
+        var repository = Substitute.For<IStripeMetadataRepository>();
+        var scanResult = CreateScanResult(isUnderused: true);
+        var (service, _, _, _, _) = TestServiceFactory.CreateDeletionService(repository, scanResult);
+
+        var progress = service.GetDeletionProgress(Guid.NewGuid());
+        Assert.Equal("NotFound", progress.Status);
+    }
+
+    [Fact]
+    public void PrepareDeletion_finds_encoded_metadata_key()
+    {
+        var repository = Substitute.For<IStripeMetadataRepository>();
+        var scanResult = CreateScanResult(isUnderused: true, key: "legacy/id");
+        var (service, _, _, _, _) = TestServiceFactory.CreateDeletionService(repository, scanResult);
+
+        var preview = service.PrepareDeletion(scanResult.ScanId, "Customer", "legacy/id");
+        Assert.Equal(2, preview.AffectedCount);
+    }
+
+    private static MetadataScanResult CreateScanResult(bool isUnderused, string key = "legacy_id")
     {
         return new MetadataScanResult
         {
@@ -86,19 +156,19 @@ public class MetadataDeletionServiceTests
             StartedAt = DateTime.UtcNow,
             CompletedAt = DateTime.UtcNow,
             Status = ScanStatus.Completed,
-            Findings = new List<MetadataKeyFinding>
-            {
-                new()
+            Findings =
+            [
+                new MetadataKeyFinding
                 {
                     ObjectType = StripeObjectType.Customer,
-                    Key = "legacy_id",
+                    Key = key,
                     TotalObjectCount = 10,
                     ObjectsWithKeyCount = 2,
-                    UsagePercent = 20,
-                    IsUnderused = false,
+                    UsagePercent = isUnderused ? 5 : 20,
+                    IsUnderused = isUnderused,
                     AffectedObjectIds = ["cus_1", "cus_2"]
                 }
-            },
+            ],
             ObjectTypeTotals = new Dictionary<StripeObjectType, int> { [StripeObjectType.Customer] = 10 },
             Errors = []
         };

@@ -1,3 +1,4 @@
+using Microsoft.Extensions.DependencyInjection;
 using StripeMetadataManager.Application.Dtos;
 using StripeMetadataManager.Application.Interfaces;
 using StripeMetadataManager.Application.Stores;
@@ -14,24 +15,24 @@ public sealed class MetadataScanService : IMetadataScanService
 
   private static readonly StripeObjectType[] AllObjectTypes = Enum.GetValues<StripeObjectType>();
 
+  private readonly IServiceScopeFactory _scopeFactory;
   private readonly IStripeConnectionService _connectionService;
-  private readonly IStripeMetadataRepository _repository;
-  private readonly IMetadataUsageAnalyzer _analyzer;
   private readonly IScanStateStore _scanStateStore;
-  private readonly ScanResultCache _resultCache;
+  private readonly SessionContext _sessionContext;
+  private readonly SessionStateRegistry _registry;
 
   public MetadataScanService(
+      IServiceScopeFactory scopeFactory,
       IStripeConnectionService connectionService,
-      IStripeMetadataRepository repository,
-      IMetadataUsageAnalyzer analyzer,
       IScanStateStore scanStateStore,
-      ScanResultCache resultCache)
+      SessionContext sessionContext,
+      SessionStateRegistry registry)
   {
+    _scopeFactory = scopeFactory;
     _connectionService = connectionService;
-    _repository = repository;
-    _analyzer = analyzer;
     _scanStateStore = scanStateStore;
-    _resultCache = resultCache;
+    _sessionContext = sessionContext;
+    _registry = registry;
   }
 
   public Task<Guid> StartScanAsync(CancellationToken cancellationToken = default)
@@ -54,7 +55,16 @@ public sealed class MetadataScanService : IMetadataScanService
     progress.TotalObjectTypes = AllObjectTypes.Length;
     progress.LastUpdatedAt = DateTime.UtcNow;
 
-    _ = Task.Run(async () => await RunScanAsync(scanId, cancellationToken), cancellationToken);
+    var sessionId = _sessionContext.SessionId;
+    _ = Task.Run(async () =>
+    {
+      using var ambient = AmbientSessionScope.Begin(sessionId);
+      await using var scope = _scopeFactory.CreateAsyncScope();
+      var repository = scope.ServiceProvider.GetRequiredService<IStripeMetadataRepository>();
+      var analyzer = scope.ServiceProvider.GetRequiredService<IMetadataUsageAnalyzer>();
+      var resultCache = scope.ServiceProvider.GetRequiredService<ScanResultCache>();
+      await RunScanAsync(sessionId, scanId, repository, analyzer, resultCache, CancellationToken.None);
+    }, CancellationToken.None);
 
     return Task.FromResult(scanId);
   }
@@ -103,9 +113,12 @@ public sealed class MetadataScanService : IMetadataScanService
     return MapFindingDetail(finding);
   }
 
-  private MetadataScanResult? ResolveScanResult(Guid scanId) =>
-      _resultCache.Get(scanId)
-      ?? (_scanStateStore.ScanResult?.ScanId == scanId ? _scanStateStore.ScanResult : null);
+  private MetadataScanResult? ResolveScanResult(Guid scanId)
+  {
+    var cache = new ScanResultCache(_sessionContext, _registry);
+    return cache.Get(scanId)
+        ?? (_scanStateStore.ScanResult?.ScanId == scanId ? _scanStateStore.ScanResult : null);
+  }
 
   private static MetadataKeyFindingDetailDto MapFindingDetail(MetadataKeyFinding finding) =>
       new()
@@ -119,13 +132,20 @@ public sealed class MetadataScanService : IMetadataScanService
         AffectedObjectIds = finding.AffectedObjectIds.ToArray()
       };
 
-  private async Task RunScanAsync(Guid scanId, CancellationToken cancellationToken)
+  private async Task RunScanAsync(
+      Guid sessionId,
+      Guid scanId,
+      IStripeMetadataRepository repository,
+      IMetadataUsageAnalyzer analyzer,
+      ScanResultCache resultCache,
+      CancellationToken cancellationToken)
   {
+    var state = _registry.GetOrCreate(sessionId);
     var snapshots = new Dictionary<StripeObjectType, IReadOnlyList<StripeObjectSnapshot>>();
     var errors = new List<ScanError>();
     var objectTypeTotals = new Dictionary<StripeObjectType, int>();
     var startedAt = DateTime.UtcNow;
-    var progress = _scanStateStore.Progress;
+    var progress = state.Progress;
 
     try
     {
@@ -134,12 +154,13 @@ public sealed class MetadataScanService : IMetadataScanService
         cancellationToken.ThrowIfCancellationRequested();
 
         progress.CurrentObjectType = objectType;
+        progress.ProcessedObjectCount = 0;
         progress.LastUpdatedAt = DateTime.UtcNow;
 
         var objects = new List<StripeObjectSnapshot>();
         try
         {
-          await foreach (var snapshot in _repository.ListObjectsAsync(objectType, cancellationToken))
+          await foreach (var snapshot in repository.ListObjectsAsync(objectType, cancellationToken))
           {
             objects.Add(snapshot);
             progress.ProcessedObjectCount++;
@@ -162,7 +183,7 @@ public sealed class MetadataScanService : IMetadataScanService
         progress.LastUpdatedAt = DateTime.UtcNow;
       }
 
-      var findings = _analyzer.Analyze(snapshots, UnderusedThresholdPercent);
+      var findings = analyzer.Analyze(snapshots, UnderusedThresholdPercent);
 
       var scanResult = new MetadataScanResult
       {
@@ -175,15 +196,15 @@ public sealed class MetadataScanService : IMetadataScanService
         Errors = errors
       };
 
-      _scanStateStore.ScanResult = scanResult;
-      _resultCache.Save(scanResult);
+      state.ScanResult = scanResult;
+      resultCache.Save(scanResult);
       progress.Status = ScanStatus.Completed;
       progress.CurrentObjectType = null;
       progress.LastUpdatedAt = DateTime.UtcNow;
     }
     catch (Exception ex)
     {
-      _scanStateStore.ScanResult = new MetadataScanResult
+      state.ScanResult = new MetadataScanResult
       {
         ScanId = scanId,
         StartedAt = startedAt,
@@ -201,7 +222,7 @@ public sealed class MetadataScanService : IMetadataScanService
           }
         }).ToList()
       };
-      _resultCache.Save(_scanStateStore.ScanResult);
+      resultCache.Save(state.ScanResult);
       progress.Status = ScanStatus.Failed;
       progress.LastUpdatedAt = DateTime.UtcNow;
     }

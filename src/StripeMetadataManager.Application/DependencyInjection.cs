@@ -10,7 +10,9 @@ public static class DependencyInjection
 {
     public static IServiceCollection AddApplication(this IServiceCollection services)
     {
-        services.AddSingleton<ScanResultCache>();
+        services.AddSingleton<SessionStateRegistry>();
+        services.AddScoped<SessionContext>();
+        services.AddScoped<ScanResultCache>();
         services.AddScoped<IScanStateStore, InMemoryScanStateStore>();
         services.AddScoped<IMetadataUsageAnalyzer, MetadataUsageAnalyzer>();
         services.AddScoped<IStripeConnectionService, StripeConnectionService>();

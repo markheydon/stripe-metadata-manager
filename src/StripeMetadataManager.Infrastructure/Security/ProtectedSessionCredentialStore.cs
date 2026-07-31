@@ -7,40 +7,52 @@ namespace StripeMetadataManager.Infrastructure.Security;
 public sealed class ProtectedSessionCredentialStore : ISessionCredentialStore
 {
     private readonly IDataProtector _protector;
-    private string? _protectedApiKey;
-    private string? _plainApiKey;
+    private readonly SessionContext _sessionContext;
+    private readonly SessionStateRegistry _registry;
 
-    public ProtectedSessionCredentialStore(IDataProtectionProvider dataProtectionProvider)
+    public ProtectedSessionCredentialStore(
+        IDataProtectionProvider dataProtectionProvider,
+        SessionContext sessionContext,
+        SessionStateRegistry registry)
     {
         _protector = dataProtectionProvider.CreateProtector("StripeMetadataManager.ApiKey");
+        _sessionContext = sessionContext;
+        _registry = registry;
     }
 
-    public bool HasCredentials => _plainApiKey is not null || _protectedApiKey is not null;
+    private CredentialState Credentials =>
+        _registry.GetOrCreate(_sessionContext.SessionId).Credentials;
 
-    public StripeAccountContext? AccountContext { get; set; }
+    public bool HasCredentials =>
+        Credentials.PlainApiKey is not null || Credentials.ProtectedApiKey is not null;
+
+    public StripeAccountContext? AccountContext
+    {
+        get => Credentials.AccountContext;
+        set => Credentials.AccountContext = value;
+    }
 
     public void SetApiKey(string apiKey)
     {
-        _plainApiKey = apiKey;
-        _protectedApiKey = _protector.Protect(apiKey);
-        _plainApiKey = null;
+        Credentials.ProtectedApiKey = _protector.Protect(apiKey);
+        Credentials.PlainApiKey = null;
     }
 
     public string? GetApiKey()
     {
-        if (_plainApiKey is not null)
-            return _plainApiKey;
+        if (Credentials.PlainApiKey is not null)
+            return Credentials.PlainApiKey;
 
-        if (_protectedApiKey is null)
+        if (Credentials.ProtectedApiKey is null)
             return null;
 
-        return _protector.Unprotect(_protectedApiKey);
+        return _protector.Unprotect(Credentials.ProtectedApiKey);
     }
 
     public void Clear()
     {
-        _plainApiKey = null;
-        _protectedApiKey = null;
-        AccountContext = null;
+        Credentials.PlainApiKey = null;
+        Credentials.ProtectedApiKey = null;
+        Credentials.AccountContext = null;
     }
 }
