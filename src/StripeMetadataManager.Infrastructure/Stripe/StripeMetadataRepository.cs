@@ -22,17 +22,34 @@ public sealed class StripeMetadataRepository : IStripeMetadataRepository
     public async Task<StripeAccountContext> ValidateCredentialsAsync(CancellationToken cancellationToken = default)
     {
         var client = _clientFactory.CreateClient();
+        var accountService = new AccountService(client);
         var apiKey = _credentialStore.GetApiKey() ?? "";
-        var customerService = new CustomerService(client);
-        var customers = await customerService.ListAsync(new CustomerListOptions { Limit = 1 }, cancellationToken: cancellationToken);
-        var liveMode = customers.Data.FirstOrDefault()?.Livemode ?? apiKey.Contains("live", StringComparison.OrdinalIgnoreCase);
 
-        return new StripeAccountContext
+        try
         {
-            AccountId = customers.Data.FirstOrDefault()?.Id ?? "validated",
-            LiveMode = liveMode,
-            ConnectedAt = DateTime.UtcNow
-        };
+            var account = await accountService.GetSelfAsync(cancellationToken: cancellationToken);
+            return new StripeAccountContext
+            {
+                AccountId = account.Id,
+                LiveMode = apiKey.Contains("_live_", StringComparison.Ordinal),
+                ConnectedAt = DateTime.UtcNow
+            };
+        }
+        catch (StripeException)
+        {
+            var customerService = new CustomerService(client);
+            var customers = await customerService.ListAsync(
+                new CustomerListOptions { Limit = 1 },
+                cancellationToken: cancellationToken);
+            var sample = customers.Data.FirstOrDefault();
+
+            return new StripeAccountContext
+            {
+                AccountId = sample?.Id ?? "validated",
+                LiveMode = sample?.Livemode ?? false,
+                ConnectedAt = DateTime.UtcNow
+            };
+        }
     }
 
     public async IAsyncEnumerable<StripeObjectSnapshot> ListObjectsAsync(

@@ -13,6 +13,8 @@ public sealed class MetadataAuditSessionFixture : IAsyncLifetime
     public Guid ScanId { get; private set; }
     public bool HasFindings { get; private set; }
     public string? FirstFindingKey { get; private set; }
+    public bool HasUnderusedFinding { get; private set; }
+    public string? FirstUnderusedFindingKey { get; private set; }
 
     public async Task InitializeAsync()
     {
@@ -38,6 +40,15 @@ public sealed class MetadataAuditSessionFixture : IAsyncLifetime
         {
             var keyLink = rows.First.Locator("a").First;
             FirstFindingKey = (await keyLink.TextContentAsync())?.Trim();
+        }
+
+        await scope.Page.GetByTestId("underused-filter").CheckAsync();
+        var underusedRows = scope.Page.Locator("[data-testid='finding-row']");
+        HasUnderusedFinding = await underusedRows.CountAsync() > 0;
+        if (HasUnderusedFinding)
+        {
+            var underusedKeyLink = underusedRows.First.Locator("a").First;
+            FirstUnderusedFindingKey = (await underusedKeyLink.TextContentAsync())?.Trim();
         }
 
         IsReady = true;

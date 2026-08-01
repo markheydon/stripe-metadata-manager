@@ -8,7 +8,12 @@
 <div class="max-w-3xl mx-auto mt-8 p-6">
     <h1 class="text-2xl font-bold text-gray-900 mb-4">Deletion Result</h1>
 
-    @if (_progress is not null && _result is null)
+    @if (_progress?.Status == "NotFound")
+    {
+        <UserErrorAlert Message="Deletion job not found." />
+        <a href="/scan" class="mt-4 inline-block text-indigo-600 underline">Back to scan</a>
+    }
+    else if (_progress is not null && _result is null)
     {
         <ProgressPanel
             Title="Deletion Progress"
@@ -67,6 +72,8 @@
         _progress = DeletionService.GetDeletionProgress(JobId);
         if (_progress.Status is "Completed" or "Failed")
             _result = DeletionService.GetDeletionResult(JobId);
+        else if (_progress.Status == "NotFound")
+            _result = null;
         else
             StartPolling();
     }

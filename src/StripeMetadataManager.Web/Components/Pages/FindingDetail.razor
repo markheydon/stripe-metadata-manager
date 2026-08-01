@@ -58,18 +58,19 @@
 
     private MetadataKeyFindingDetailDto? _detail;
     private string? _error;
+    private string _decodedKey = "";
 
     protected override void OnParametersSet()
     {
-        var decodedKey = Uri.UnescapeDataString(Key);
-        _detail = ScanService.GetFindingDetail(ScanId, ObjectType, decodedKey);
+        _decodedKey = Uri.UnescapeDataString(Key);
+        _detail = ScanService.GetFindingDetail(ScanId, ObjectType, _decodedKey);
     }
 
     private void PrepareDelete()
     {
         try
         {
-            var preview = DeletionService.PrepareDeletion(ScanId, ObjectType, Key);
+            var preview = DeletionService.PrepareDeletion(ScanId, ObjectType, _decodedKey);
             Navigation.NavigateTo($"/delete/confirm?token={preview.ConfirmationToken}");
         }
         catch (Exception ex)

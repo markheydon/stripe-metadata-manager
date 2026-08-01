@@ -19,8 +19,11 @@
         <p class="text-sm text-gray-600 mb-2">Current type: <span class="font-medium">@CurrentObjectType</span></p>
     }
     <p class="text-sm text-gray-600">
-        Processed objects: <span class="font-medium">@ProcessedObjectCount</span>
-        · Types completed: <span class="font-medium">@CompletedObjectTypes</span> / @TotalObjectTypes
+        @if (!string.IsNullOrEmpty(CurrentObjectType))
+        {
+            <span>Objects in current type: <span class="font-medium">@ProcessedObjectCount</span> · </span>
+        }
+        Types completed: <span class="font-medium">@CompletedObjectTypes</span> / @TotalObjectTypes
     </p>
     @if (TotalObjectTypes > 0)
     {
