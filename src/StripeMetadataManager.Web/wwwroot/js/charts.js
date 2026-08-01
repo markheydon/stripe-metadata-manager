@@ -13,8 +13,8 @@ window.stripeMetadataCharts = {
         datasets: [{
           label: 'Usage %',
           data: data,
-          backgroundColor: 'rgba(79, 70, 229, 0.7)',
-          borderColor: 'rgba(79, 70, 229, 1)',
+          backgroundColor: 'rgba(91, 79, 217, 0.7)',
+          borderColor: 'rgba(91, 79, 217, 1)',
           borderWidth: 1
         }]
       },

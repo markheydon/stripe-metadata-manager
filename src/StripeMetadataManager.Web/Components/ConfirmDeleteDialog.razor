@@ -1,18 +1,18 @@
 @if (IsOpen)
 {
     <div class="fixed inset-0 bg-black/40 flex items-center justify-center z-50 p-4">
-        <div class="bg-white rounded-lg shadow-xl max-w-md w-full p-6">
-            <h2 class="text-lg font-bold text-gray-900 mb-2">Confirm deletion</h2>
+        <div class="card max-w-md w-full shadow-xl">
+            <h2 class="text-lg font-semibold text-gray-900 mb-2">Confirm deletion</h2>
             <p class="text-sm text-gray-600 mb-4">
                 Remove metadata key <span class="font-mono font-semibold">@MetadataKey</span>
                 from <span class="font-semibold">@AffectedCount</span> @ObjectType object(s)?
             </p>
-            <p class="text-sm text-red-700 bg-red-50 border border-red-100 p-2 rounded mb-4">
+            <p class="text-sm text-red-700 bg-red-50 border border-red-100 p-2 rounded-md mb-4">
                 This action cannot be undone. Only the specified key will be removed.
             </p>
             <div class="flex gap-3 justify-end">
-                <button @onclick="Cancel" class="px-4 py-2 border border-gray-300 rounded text-sm">Cancel</button>
-                <button @onclick="Confirm" class="px-4 py-2 bg-red-600 text-white rounded text-sm hover:bg-red-700">Delete key</button>
+                <button @onclick="Cancel" class="btn-secondary">Cancel</button>
+                <button @onclick="Confirm" class="btn-danger">Delete key</button>
             </div>
         </div>
     </div>

@@ -6,29 +6,29 @@
 @inject IMetadataDeletionService DeletionService
 @inject NavigationManager Navigation
 
-<div class="max-w-3xl mx-auto mt-8 p-6" data-testid="finding-detail">
+<div class="max-w-3xl mx-auto mt-8" data-testid="finding-detail">
     @if (_detail is null)
     {
         <UserErrorAlert Message="Finding not found." />
     }
     else
     {
-        <h1 class="text-2xl font-bold text-gray-900 mb-4">Finding Detail</h1>
+        <h1 class="page-title mb-4">Finding Detail</h1>
         <div class="grid grid-cols-2 gap-4 mb-6">
-            <div class="p-4 bg-gray-50 rounded border">
-                <p class="text-xs text-gray-500">Object type</p>
+            <div class="stat-tile">
+                <p class="text-xs text-gray-500 mb-1">Object type</p>
                 <p class="font-semibold">@_detail.ObjectType</p>
             </div>
-            <div class="p-4 bg-gray-50 rounded border">
-                <p class="text-xs text-gray-500">Metadata key</p>
+            <div class="stat-tile">
+                <p class="text-xs text-gray-500 mb-1">Metadata key</p>
                 <p class="font-mono font-semibold">@_detail.Key</p>
             </div>
-            <div class="p-4 bg-gray-50 rounded border">
-                <p class="text-xs text-gray-500">Objects with key</p>
+            <div class="stat-tile">
+                <p class="text-xs text-gray-500 mb-1">Objects with key</p>
                 <p class="font-semibold">@_detail.ObjectsWithKeyCount / @_detail.TotalObjectCount</p>
             </div>
-            <div class="p-4 bg-gray-50 rounded border">
-                <p class="text-xs text-gray-500">Usage</p>
+            <div class="stat-tile">
+                <p class="text-xs text-gray-500 mb-1">Usage</p>
                 <p class="font-semibold">@_detail.UsagePercent.ToString("F1")%</p>
             </div>
         </div>
@@ -38,7 +38,7 @@
 
         @if (_detail.IsUnderused)
         {
-            <button @onclick="PrepareDelete" class="mt-6 bg-red-600 text-white px-4 py-2 rounded hover:bg-red-700 flex items-center gap-2">
+            <button @onclick="PrepareDelete" class="mt-6 btn-danger flex items-center gap-2">
                 <LucideIcon Name="trash" />
                 Delete metadata key
             </button>
