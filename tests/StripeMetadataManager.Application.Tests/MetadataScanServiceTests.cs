@@ -21,7 +21,7 @@ public class MetadataScanServiceTests
 
         var (service, store, _, _) = TestServiceFactory.CreateScanService(repository);
 
-        var scanId = await service.StartScanAsync();
+        var scanId = await service.StartScanAsync(TestContext.Current.CancellationToken);
         await WaitForScanCompletion(service, scanId);
 
         store.ScanResult = null;
@@ -43,7 +43,7 @@ public class MetadataScanServiceTests
 
         var (service, _, _, _) = TestServiceFactory.CreateScanService(repository);
 
-        var scanId = await service.StartScanAsync();
+        var scanId = await service.StartScanAsync(TestContext.Current.CancellationToken);
         await WaitForScanCompletion(service, scanId);
 
         var result = service.GetScanResult(scanId);

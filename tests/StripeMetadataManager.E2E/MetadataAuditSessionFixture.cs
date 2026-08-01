@@ -1,4 +1,3 @@
-using System.Text.RegularExpressions;
 using Microsoft.Playwright;
 
 namespace StripeMetadataManager.E2E;
@@ -16,7 +15,7 @@ public sealed class MetadataAuditSessionFixture : IAsyncLifetime
     public bool HasUnderusedFinding { get; private set; }
     public string? FirstUnderusedFindingKey { get; private set; }
 
-    public async Task InitializeAsync()
+    public async ValueTask InitializeAsync()
     {
         if (!E2ETestConfig.IsConfigured)
             return;
@@ -59,18 +58,15 @@ public sealed class MetadataAuditSessionFixture : IAsyncLifetime
             ? throw new InvalidOperationException("Browser is not initialized.")
             : PlaywrightScope.CreateAsync(_browser);
 
-    public Task DisposeAsync()
+    public async ValueTask DisposeAsync()
     {
         if (_browser is not null)
-            return _browser.CloseAsync();
-        _playwright?.Dispose();
-        return Task.CompletedTask;
-    }
+        {
+            await _browser.CloseAsync();
+            _browser = null;
+        }
 
-    public void Dispose()
-    {
-        if (_browser is not null)
-            _browser.CloseAsync().GetAwaiter().GetResult();
         _playwright?.Dispose();
+        _playwright = null;
     }
 }
