@@ -69,7 +69,7 @@ public class MetadataDeletionServiceTests
             .Returns(new StripeUpdateResult { Succeeded = true });
 
         var preview = service.PrepareDeletion(scanResult.ScanId, "Customer", "legacy_id");
-        var jobId = await service.ConfirmDeletionAsync(preview.ConfirmationToken);
+        var jobId = await service.ConfirmDeletionAsync(preview.ConfirmationToken, TestContext.Current.CancellationToken);
 
         await WaitForDeletionCompletion(service, jobId);
         var result = service.GetDeletionResult(jobId);
@@ -94,7 +94,7 @@ public class MetadataDeletionServiceTests
             .Returns(new StripeUpdateResult { Succeeded = false, ErrorMessage = "Permission denied" });
 
         var preview = service.PrepareDeletion(scanResult.ScanId, "Customer", "legacy_id");
-        var jobId = await service.ConfirmDeletionAsync(preview.ConfirmationToken);
+        var jobId = await service.ConfirmDeletionAsync(preview.ConfirmationToken, TestContext.Current.CancellationToken);
 
         await WaitForDeletionCompletion(service, jobId);
         var result = service.GetDeletionResult(jobId);
@@ -116,7 +116,7 @@ public class MetadataDeletionServiceTests
             .Returns(new StripeUpdateResult { Succeeded = false, ErrorMessage = "Permission denied" });
 
         var preview = service.PrepareDeletion(scanResult.ScanId, "Customer", "legacy_id");
-        var jobId = await service.ConfirmDeletionAsync(preview.ConfirmationToken);
+        var jobId = await service.ConfirmDeletionAsync(preview.ConfirmationToken, TestContext.Current.CancellationToken);
 
         await WaitForDeletionCompletion(service, jobId);
         var result = service.GetDeletionResult(jobId);

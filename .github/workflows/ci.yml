@@ -23,5 +23,13 @@ jobs:
       - name: Build
         run: dotnet build --no-restore
 
+      - name: Enforce testing policy
+        run: |
+          banned='FluentAssertions|AwesomeAssertions|Shouldly|Moq|NUnit|MSTest'
+          if rg -i "$banned" --glob '*.csproj' --glob 'Directory.Packages.props' .; then
+            echo "Banned test package reference detected."
+            exit 1
+          fi
+
       - name: Test
         run: dotnet test --no-build

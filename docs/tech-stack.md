@@ -5,7 +5,7 @@
 - C# / .NET 10
 - Blazor Server (ASP.NET Core)
 - Stripe.net 52.x
-- xUnit, NSubstitute, Playwright (E2E)
+- xUnit v3, NSubstitute, Playwright (E2E)
 - Tailwind CSS v4 standalone CLI
 
 ## Architecture

@@ -13,7 +13,14 @@ dotnet test tests/StripeMetadataManager.Application.Tests
 dotnet test tests/StripeMetadataManager.Application.Tests --filter MetadataUsageAnalyzer
 ```
 
-Unit tests use xUnit and NSubstitute. No live Stripe API or browser required.
+Unit tests use xUnit v3 and NSubstitute. No live Stripe API or browser required.
+
+## Testing standards
+
+- **Unit tests**: xUnit v3, NSubstitute for mocks, built-in `Assert` methods only.
+- **Banned test libraries**: FluentAssertions, AwesomeAssertions, Shouldly, Moq, NUnit, MSTest.
+- **AppHost**: .NET Aspire AppHost modelling and orchestration are not tested.
+- **E2E**: Playwright for key user journeys only — not as a replacement for unit tests.
 
 ## E2E tests (Playwright)
 
@@ -57,8 +64,8 @@ Tests **skip automatically** when `STRIPE_TEST_KEY` or `BASE_URL` are unset.
 
 | Test | Flow |
 |------|------|
-| `ConnectFlowTests` | Home redirect, invalid key error, valid connect |
-| `MetadataAuditFlowTests` | Scan completion, results page, chart/table, underused filter, finding detail |
+| `ConnectFlowTests.Connect_journey_redirects_validates_key_and_reaches_scan` | Home redirect → invalid key error → valid connect → scan page ready |
+| `MetadataAuditFlowTests.Audit_journey_reviews_results_and_finding_detail` | Results page, chart/table, underused filter, finding detail |
 | `MetadataAuditFlowTests.Delete_flow_reaches_confirmation_for_underused_finding` | Finding detail → delete preview → confirm dialog (stops before confirm; no Stripe writes) |
 
 **Not automated in E2E:** clicking **Delete key** on the confirmation dialog, bulk metadata removal, and deletion result/progress pages. Run those manually against test data only.
