@@ -17,7 +17,11 @@ Unit tests use xUnit and NSubstitute. No live Stripe API or browser required.
 
 ## E2E tests (Playwright)
 
-The E2E suite exercises connect, scan, results review, and finding detail against a **running app** and Stripe **test or restricted key**. Deletion is intentionally excluded (destructive; validate manually).
+The E2E suite exercises connect, scan, results review, finding detail, and the **delete confirmation preview** against a **running app** and Stripe **test-mode restricted key**.
+
+**What E2E does not do:** confirm deletion or call Stripe write APIs. The automated delete test stops on the confirmation dialog and never clicks **Delete key** — no metadata is removed. Actual deletion is covered by unit tests (mocked repository) and manual validation.
+
+**CI:** E2E tests skip automatically when `STRIPE_TEST_KEY` or `BASE_URL` are unset. GitHub Actions currently runs unit tests only; no Stripe credentials are configured in CI.
 
 ### Prerequisites
 
@@ -47,7 +51,7 @@ $env:BASE_URL = "https://localhost:7078"   # match aspire describe / launchSetti
 dotnet test tests/StripeMetadataManager.E2E
 ```
 
-Tests **skip automatically** when `STRIPE_TEST_KEY` or `BASE_URL` are unset (CI runs unit tests only).
+Tests **skip automatically** when `STRIPE_TEST_KEY` or `BASE_URL` are unset.
 
 ### Coverage
 
@@ -55,10 +59,11 @@ Tests **skip automatically** when `STRIPE_TEST_KEY` or `BASE_URL` are unset (CI 
 |------|------|
 | `ConnectFlowTests` | Home redirect, invalid key error, valid connect |
 | `MetadataAuditFlowTests` | Scan completion, results page, chart/table, underused filter, finding detail |
+| `MetadataAuditFlowTests.Delete_flow_reaches_confirmation_for_underused_finding` | Finding detail → delete preview → confirm dialog (stops before confirm; no Stripe writes) |
 
-Deletion (`/delete/*`) is not automated — run manually against test data only.
+**Not automated in E2E:** clicking **Delete key** on the confirmation dialog, bulk metadata removal, and deletion result/progress pages. Run those manually against test data only.
 
-CI runs unit tests only; E2E is manual until a headless pipeline with test credentials is added.
+CI runs unit tests only; E2E is opt-in locally until a headless pipeline with test credentials is added.
 
 ## Manual validation
 
@@ -84,7 +89,8 @@ Use these scenarios to verify the app against a Stripe test account (no automati
 
 1. From finding detail (flagged key only), start delete flow.
 2. Confirm dialog shows type, key, and affected count.
-3. Cancel → no Stripe changes. Confirm → result page with success/failure counts.
+3. **E2E stops here** — automated tests do not click **Delete key**.
+4. Cancel → no Stripe changes. Confirm → result page with success/failure counts (manual only).
 
 ### Partial failures
 
