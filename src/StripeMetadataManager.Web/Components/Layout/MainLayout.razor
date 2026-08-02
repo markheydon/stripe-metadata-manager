@@ -15,11 +15,11 @@
                 <span class="text-lg font-semibold tracking-tight">Metadata Manager</span>
             </a>
             <nav class="flex items-center gap-5 text-sm">
-                <a href="/connect" class="@NavLinkClass("/connect")">Connect</a>
-                <a href="/scan" class="@NavLinkClass("/scan")">Scan</a>
+                <NavLink href="connect" class="nav-link" ActiveClass="active" Match="NavLinkMatch.Prefix">Connect</NavLink>
+                <NavLink href="scan" class="nav-link" ActiveClass="active" Match="NavLinkMatch.Prefix">Scan</NavLink>
                 @if (ConnectionService.IsConnected)
                 {
-                    <button @onclick="DisconnectAsync" class="text-red-600 hover:text-red-800 font-medium transition-colors">Disconnect</button>
+                    <button @onclick="DisconnectAsync" class="text-red-600 hover:text-red-800 font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-500/30 rounded-md">Disconnect</button>
                 }
             </nav>
         </div>
@@ -36,16 +36,6 @@
 </div>
 
 @code {
-    private string NavLinkClass(string path)
-    {
-        var current = Navigation.ToBaseRelativePath(Navigation.Uri).TrimEnd('/');
-        var target = path.TrimStart('/');
-        var isActive = current == target || current.StartsWith(target + "/");
-        return isActive
-            ? "text-brand-600 font-medium"
-            : "text-gray-600 hover:text-brand-600 transition-colors";
-    }
-
     private void DisconnectAsync()
     {
         ConnectionService.Disconnect();

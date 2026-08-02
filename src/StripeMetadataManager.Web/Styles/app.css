@@ -1,3 +1,11 @@
+@font-face {
+  font-family: "Inter";
+  font-style: normal;
+  font-weight: 400 700;
+  font-display: swap;
+  src: url("/fonts/inter-latin.woff2") format("woff2");
+}
+
 @import "tailwindcss";
 @source "../**/*.razor";
 @source "../**/*.razor.css";
@@ -15,6 +23,9 @@
   --color-brand-600: #5b4fd9;
   --color-brand-700: #4a3fc4;
 
+  --color-brand-chart-fill: rgb(91 79 217 / 0.7);
+  --color-brand-chart-stroke: rgb(91 79 217);
+
   --color-surface: #f6f8fb;
   --color-surface-muted: #f0f3f7;
 
@@ -24,23 +35,35 @@
 
 @layer components {
   .card {
-    @apply bg-white border border-gray-200/80 rounded-lg p-6;
+    @apply bg-white border border-gray-200/80 p-6;
+    border-radius: var(--radius-card);
     box-shadow: var(--shadow-card);
   }
 
   .btn-primary {
     @apply bg-brand-600 text-white px-4 py-2 rounded-md font-medium
-      hover:bg-brand-700 disabled:opacity-50 transition-colors;
+      hover:bg-brand-700 disabled:opacity-50 transition-colors
+      focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-500/30;
   }
 
   .btn-danger {
     @apply bg-red-600 text-white px-4 py-2 rounded-md font-medium
-      hover:bg-red-700 disabled:opacity-50 transition-colors;
+      hover:bg-red-700 disabled:opacity-50 transition-colors
+      focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-500/30;
   }
 
   .btn-secondary {
     @apply px-4 py-2 border border-gray-300 rounded-md text-sm font-medium
-      text-gray-700 bg-white hover:bg-gray-50 transition-colors;
+      text-gray-700 bg-white hover:bg-gray-50 transition-colors
+      focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-500/30;
+  }
+
+  .nav-link {
+    @apply text-gray-600 hover:text-brand-600 transition-colors;
+  }
+
+  .nav-link.active {
+    @apply text-brand-600 font-medium;
   }
 
   .input {
