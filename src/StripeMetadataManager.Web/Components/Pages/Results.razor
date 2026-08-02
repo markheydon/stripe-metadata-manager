@@ -4,9 +4,9 @@
 @using StripeMetadataManager.Application.Interfaces
 @inject IMetadataScanService ScanService
 
-<div class="max-w-5xl mx-auto mt-8 p-6">
-    <h1 class="text-2xl font-bold text-gray-900 mb-2">Scan Results</h1>
-    <p class="text-sm text-gray-500 mb-4">Point-in-time snapshot — Stripe data may have changed since the scan completed.</p>
+<div class="max-w-5xl mx-auto mt-8">
+    <h1 class="page-title mb-2">Scan Results</h1>
+    <p class="page-subtitle mb-4">Point-in-time snapshot — Stripe data may have changed since the scan completed.</p>
 
     @if (_result is null)
     {
@@ -16,7 +16,7 @@
     {
         @if (_result.Errors.Length > 0)
         {
-            <div class="mb-4 p-4 bg-amber-50 border border-amber-200 rounded-lg text-sm text-amber-900">
+            <div class="mb-4 callout-warn">
                 <p class="font-medium mb-2">Some object types could not be scanned:</p>
                 <ul class="list-disc list-inside space-y-1">
                     @foreach (var err in _result.Errors)
@@ -28,11 +28,11 @@
         }
 
         <div class="mb-4 flex flex-wrap gap-4 items-center">
-            <label class="flex items-center gap-2 text-sm">
-                <input data-testid="underused-filter" type="checkbox" @bind="_underusedOnly" class="rounded" />
+            <label class="flex items-center gap-2 text-sm text-gray-700">
+                <input data-testid="underused-filter" type="checkbox" @bind="_underusedOnly" class="rounded border-gray-300 text-brand-600 focus:ring-brand-500/30" />
                 Underused only
             </label>
-            <select @bind="_objectTypeFilter" class="border border-gray-300 rounded px-2 py-1 text-sm">
+            <select @bind="_objectTypeFilter" class="input !w-auto">
                 <option value="">All types</option>
                 @foreach (var type in _objectTypes)
                 {

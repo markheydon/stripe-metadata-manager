@@ -5,11 +5,11 @@
 @inject IMetadataDeletionService DeletionService
 @inject NavigationManager Navigation
 
-<div class="max-w-lg mx-auto mt-8 p-6">
+<div class="max-w-lg mx-auto mt-8">
   @if (_preview is null)
   {
     <UserErrorAlert Message="@(_error ?? "Invalid or expired deletion request.")" />
-    <a href="/scan" class="text-indigo-600 underline text-sm mt-2">Back to scan</a>
+    <a href="/scan" class="link mt-2 inline-block">Back to scan</a>
   }
   else
   {

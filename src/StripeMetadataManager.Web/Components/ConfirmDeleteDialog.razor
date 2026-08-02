@@ -1,18 +1,30 @@
+@using Microsoft.AspNetCore.Components.Web
+@inject IJSRuntime JS
+@implements IAsyncDisposable
+
 @if (IsOpen)
 {
-    <div class="fixed inset-0 bg-black/40 flex items-center justify-center z-50 p-4">
-        <div class="bg-white rounded-lg shadow-xl max-w-md w-full p-6">
-            <h2 class="text-lg font-bold text-gray-900 mb-2">Confirm deletion</h2>
+    <div class="fixed inset-0 bg-black/40 flex items-center justify-center z-50 p-4"
+         @onclick="OnBackdropClick">
+        <div class="card max-w-md w-full shadow-xl"
+             role="dialog"
+             aria-modal="true"
+             aria-labelledby="confirm-delete-title"
+             @ref="_dialogRef"
+             tabindex="-1"
+             @onclick:stopPropagation="true"
+             @onkeydown="HandleKeyDown">
+            <h2 id="confirm-delete-title" class="text-lg font-semibold text-gray-900 mb-2">Confirm deletion</h2>
             <p class="text-sm text-gray-600 mb-4">
                 Remove metadata key <span class="font-mono font-semibold">@MetadataKey</span>
                 from <span class="font-semibold">@AffectedCount</span> @ObjectType object(s)?
             </p>
-            <p class="text-sm text-red-700 bg-red-50 border border-red-100 p-2 rounded mb-4">
+            <p class="text-sm text-red-700 bg-red-50 border border-red-100 p-2 rounded-md mb-4">
                 This action cannot be undone. Only the specified key will be removed.
             </p>
             <div class="flex gap-3 justify-end">
-                <button @onclick="Cancel" class="px-4 py-2 border border-gray-300 rounded text-sm">Cancel</button>
-                <button @onclick="Confirm" class="px-4 py-2 bg-red-600 text-white rounded text-sm hover:bg-red-700">Delete key</button>
+                <button @onclick="Cancel" class="btn-secondary">Cancel</button>
+                <button @onclick="Confirm" class="btn-danger">Delete key</button>
             </div>
         </div>
     </div>
@@ -26,6 +38,53 @@
     [Parameter] public EventCallback OnConfirm { get; set; }
     [Parameter] public EventCallback OnCancel { get; set; }
 
+    private ElementReference _dialogRef;
+    private IJSObjectReference? _module;
+    private IJSObjectReference? _focusTrap;
+
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        if (!IsOpen)
+        {
+            await ReleaseFocusTrapAsync();
+            return;
+        }
+
+        if (_focusTrap is not null)
+            return;
+
+        _module ??= await JS.InvokeAsync<IJSObjectReference>(
+            "import", "./Components/ConfirmDeleteDialog.razor.js");
+        _focusTrap = await _module.InvokeAsync<IJSObjectReference>("activate", _dialogRef);
+    }
+
+    private async Task ReleaseFocusTrapAsync()
+    {
+        if (_focusTrap is null)
+            return;
+
+        await _focusTrap.InvokeVoidAsync("dispose");
+        await _focusTrap.DisposeAsync();
+        _focusTrap = null;
+    }
+
     private async Task Confirm() => await OnConfirm.InvokeAsync();
+
     private async Task Cancel() => await OnCancel.InvokeAsync();
+
+    private async Task OnBackdropClick() => await Cancel();
+
+    private async Task HandleKeyDown(KeyboardEventArgs e)
+    {
+        if (e.Key == "Escape")
+            await Cancel();
+    }
+
+    public async ValueTask DisposeAsync()
+    {
+        await ReleaseFocusTrapAsync();
+
+        if (_module is not null)
+            await _module.DisposeAsync();
+    }
 }

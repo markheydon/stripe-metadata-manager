@@ -1,4 +1,4 @@
-<div class="p-4 bg-gray-50 border border-gray-200 rounded-lg">
+<div class="card">
     <div class="flex items-center gap-2 mb-3">
         @if (IsRunning)
         {
@@ -27,8 +27,8 @@
     </p>
     @if (TotalObjectTypes > 0)
     {
-        <div class="mt-3 h-2 bg-gray-200 rounded overflow-hidden">
-            <div class="h-full bg-indigo-600 transition-all" style="width: @(PercentComplete)%"></div>
+        <div class="mt-3 h-2 bg-gray-200 rounded-full overflow-hidden">
+            <div class="h-full bg-brand-600 transition-all rounded-full" style="width: @(PercentComplete)%"></div>
         </div>
     }
 </div>
@@ -54,7 +54,7 @@
 
     private string StatusClass => Status switch
     {
-        "Running" => "text-indigo-700",
+        "Running" => "text-brand-700",
         "Completed" => "text-green-700",
         "Failed" => "text-red-700",
         _ => "text-gray-900"

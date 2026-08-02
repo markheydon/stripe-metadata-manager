@@ -1,40 +1,42 @@
 @using StripeMetadataManager.Application.Dtos
 
-<table class="min-w-full text-sm border border-gray-200 rounded overflow-hidden">
-    <thead class="bg-gray-50">
-        <tr>
-            @foreach (var col in Columns)
-            {
-                <th class="px-3 py-2 text-left cursor-pointer hover:bg-gray-100" @onclick="() => SortBy(col.Key)">
-                    @col.Label @(SortColumn == col.Key ? (SortDescending ? "↓" : "↑") : "")
-                </th>
-            }
-        </tr>
-    </thead>
-    <tbody>
-        @foreach (var finding in SortedFindings)
-        {
-            <tr data-testid="finding-row" class="border-t border-gray-100 hover:bg-gray-50">
-                <td class="px-3 py-2">@finding.ObjectType</td>
-                <td class="px-3 py-2 font-mono text-xs">
-                    <a href="@GetFindingUrl(finding)" class="text-indigo-600 hover:underline">@finding.Key</a>
-                </td>
-                <td class="px-3 py-2">@finding.ObjectsWithKeyCount / @finding.TotalObjectCount</td>
-                <td class="px-3 py-2">@finding.UsagePercent.ToString("F1")%</td>
-                <td class="px-3 py-2">
-                    @if (finding.IsUnderused)
-                    {
-                        <span class="text-amber-700 bg-amber-50 px-2 py-0.5 rounded text-xs">Underused</span>
-                    }
-                    else
-                    {
-                        <span class="text-green-700 bg-green-50 px-2 py-0.5 rounded text-xs">OK</span>
-                    }
-                </td>
+<div class="card overflow-hidden !p-0">
+    <table class="min-w-full text-sm">
+        <thead class="bg-surface-muted">
+            <tr>
+                @foreach (var col in Columns)
+                {
+                    <th class="px-4 py-2.5 text-left font-medium text-gray-600 cursor-pointer hover:bg-gray-100/80 transition-colors" @onclick="() => SortBy(col.Key)">
+                        @col.Label @(SortColumn == col.Key ? (SortDescending ? "↓" : "↑") : "")
+                    </th>
+                }
             </tr>
-        }
-    </tbody>
-</table>
+        </thead>
+        <tbody>
+            @foreach (var finding in SortedFindings)
+            {
+                <tr data-testid="finding-row" class="border-t border-gray-100 hover:bg-surface-muted/50">
+                    <td class="px-4 py-2.5">@finding.ObjectType</td>
+                    <td class="px-4 py-2.5 font-mono text-xs">
+                        <a href="@GetFindingUrl(finding)" class="text-brand-600 hover:text-brand-700 hover:underline">@finding.Key</a>
+                    </td>
+                    <td class="px-4 py-2.5">@finding.ObjectsWithKeyCount / @finding.TotalObjectCount</td>
+                    <td class="px-4 py-2.5">@finding.UsagePercent.ToString("F1")%</td>
+                    <td class="px-4 py-2.5">
+                        @if (finding.IsUnderused)
+                        {
+                            <span class="badge-warn">Underused</span>
+                        }
+                        else
+                        {
+                            <span class="badge-ok">OK</span>
+                        }
+                    </td>
+                </tr>
+            }
+        </tbody>
+    </table>
+</div>
 
 @code {
     [Parameter, EditorRequired] public Guid ScanId { get; set; }

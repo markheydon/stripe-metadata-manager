@@ -5,13 +5,13 @@
 @inject IMetadataDeletionService DeletionService
 @implements IAsyncDisposable
 
-<div class="max-w-3xl mx-auto mt-8 p-6">
-    <h1 class="text-2xl font-bold text-gray-900 mb-4">Deletion Result</h1>
+<div class="max-w-3xl mx-auto mt-8">
+    <h1 class="page-title mb-4">Deletion Result</h1>
 
     @if (_progress?.Status == "NotFound")
     {
         <UserErrorAlert Message="Deletion job not found." />
-        <a href="/scan" class="mt-4 inline-block text-indigo-600 underline">Back to scan</a>
+        <a href="/scan" class="link mt-4 inline-block">Back to scan</a>
     }
     else if (_progress is not null && _result is null)
     {
@@ -25,7 +25,7 @@
 
     @if (_result is not null)
     {
-        <div class="p-4 bg-gray-50 border rounded mb-4">
+        <div class="card mt-4">
             <p class="text-sm">Status: <strong>@_result.Status</strong></p>
             <p class="text-sm">Succeeded: <strong>@_result.SuccessCount</strong></p>
             <p class="text-sm">Failed: <strong>@_result.FailureCount</strong></p>
@@ -33,29 +33,31 @@
 
         @if (_result.Failures.Length > 0)
         {
-            <h2 class="text-lg font-semibold mb-2">Failures</h2>
-            <table class="min-w-full text-sm border border-gray-200 rounded">
-                <thead class="bg-gray-50">
-                    <tr>
-                        <th class="px-3 py-2 text-left">Object ID</th>
-                        <th class="px-3 py-2 text-left">Type</th>
-                        <th class="px-3 py-2 text-left">Error</th>
-                    </tr>
-                </thead>
-                <tbody>
-                    @foreach (var failure in _result.Failures)
-                    {
-                        <tr class="border-t">
-                            <td class="px-3 py-2 font-mono text-xs">@failure.ObjectId</td>
-                            <td class="px-3 py-2">@failure.ObjectType</td>
-                            <td class="px-3 py-2 text-red-700">@failure.ErrorMessage</td>
+            <h2 class="text-lg font-semibold mb-2 mt-6">Failures</h2>
+            <div class="card overflow-hidden !p-0">
+                <table class="min-w-full text-sm">
+                    <thead class="bg-surface-muted">
+                        <tr>
+                            <th class="px-4 py-2.5 text-left font-medium text-gray-600">Object ID</th>
+                            <th class="px-4 py-2.5 text-left font-medium text-gray-600">Type</th>
+                            <th class="px-4 py-2.5 text-left font-medium text-gray-600">Error</th>
                         </tr>
-                    }
-                </tbody>
-            </table>
+                    </thead>
+                    <tbody>
+                        @foreach (var failure in _result.Failures)
+                        {
+                            <tr class="border-t border-gray-100">
+                                <td class="px-4 py-2.5 font-mono text-xs">@failure.ObjectId</td>
+                                <td class="px-4 py-2.5">@failure.ObjectType</td>
+                                <td class="px-4 py-2.5 text-red-700">@failure.ErrorMessage</td>
+                            </tr>
+                        }
+                    </tbody>
+                </table>
+            </div>
         }
 
-        <a href="/scan" class="mt-6 inline-block text-indigo-600 underline">Back to scan</a>
+        <a href="/scan" class="link mt-6 inline-block">Back to scan</a>
     }
 </div>
 

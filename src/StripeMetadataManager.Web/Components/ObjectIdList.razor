@@ -1,17 +1,17 @@
-<div class="border border-gray-200 rounded-lg p-4">
+<div class="card !p-4">
     <p class="text-sm text-gray-600 mb-2">Showing @DisplayedIds.Count of @TotalCount object IDs</p>
     <ul class="font-mono text-xs space-y-1 max-h-64 overflow-y-auto">
         @foreach (var id in DisplayedIds)
         {
-            <li class="px-2 py-1 bg-gray-50 rounded">@id</li>
+            <li class="px-2 py-1 bg-surface-muted rounded">@id</li>
         }
     </ul>
     @if (TotalCount > PageSize)
     {
         <div class="flex gap-2 mt-3">
-            <button @onclick="PrevPage" disabled="@(_page == 0)" class="px-3 py-1 text-sm border rounded disabled:opacity-50">Previous</button>
+            <button @onclick="PrevPage" disabled="@(_page == 0)" class="btn-secondary !px-3 !py-1 disabled:opacity-50">Previous</button>
             <span class="text-sm text-gray-600 py-1">Page @(_page + 1)</span>
-            <button @onclick="NextPage" disabled="@((_page + 1) * PageSize >= TotalCount)" class="px-3 py-1 text-sm border rounded disabled:opacity-50">Next</button>
+            <button @onclick="NextPage" disabled="@((_page + 1) * PageSize >= TotalCount)" class="btn-secondary !px-3 !py-1 disabled:opacity-50">Next</button>
         </div>
     }
 </div>

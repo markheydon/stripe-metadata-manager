@@ -7,13 +7,13 @@
 @inject NavigationManager Navigation
 @implements IAsyncDisposable
 
-<div class="max-w-3xl mx-auto mt-8 p-6">
-    <h1 class="text-2xl font-bold text-gray-900 mb-4">Metadata Scan</h1>
+<div class="max-w-3xl mx-auto mt-8">
+    <h1 class="page-title mb-4">Metadata Scan</h1>
 
     @if (!ConnectionService.IsConnected)
     {
         <UserErrorAlert Message="Not connected. Please connect to Stripe first." />
-        <a href="/connect" class="text-indigo-600 underline text-sm">Go to Connect</a>
+        <a href="/connect" class="link">Go to Connect</a>
     }
     else
     {
@@ -23,7 +23,7 @@
         }
 
         <div class="mb-6">
-            <button data-testid="start-scan" @onclick="StartScanAsync" disabled="@_scanning" class="bg-indigo-600 text-white py-2 px-4 rounded hover:bg-indigo-700 disabled:opacity-50">
+            <button data-testid="start-scan" @onclick="StartScanAsync" disabled="@_scanning" class="btn-primary">
                 @(_scanning ? "Scanning..." : "Start Scan")
             </button>
         </div>
@@ -41,8 +41,8 @@
 
         @if (_result?.Errors.Length > 0)
         {
-            <div class="mt-4 p-4 bg-amber-50 border border-amber-200 rounded-lg">
-                <div class="flex items-start gap-2 text-amber-900">
+            <div class="mt-4 callout-warn">
+                <div class="flex items-start gap-2">
                     <LucideIcon Name="alert-circle" />
                     <div class="text-sm">
                         <p class="font-medium mb-2">
@@ -72,27 +72,29 @@
         @if (_result is not null && _result.Status == "Completed")
         {
             <div class="mt-6">
-                <a data-testid="view-results-link" href="/results/@_result.ScanId" class="text-indigo-600 underline font-medium">View full results →</a>
+                <a data-testid="view-results-link" href="/results/@_result.ScanId" class="link font-medium">View full results →</a>
                 <h2 class="text-lg font-semibold mt-4 mb-2">Flagged keys (underused)</h2>
-                <table class="min-w-full text-sm border border-gray-200 rounded">
-                    <thead class="bg-gray-50">
-                        <tr>
-                            <th class="px-3 py-2 text-left">Type</th>
-                            <th class="px-3 py-2 text-left">Key</th>
-                            <th class="px-3 py-2 text-left">Usage %</th>
-                        </tr>
-                    </thead>
-                    <tbody>
-                        @foreach (var f in _result.Findings.Where(x => x.IsUnderused))
-                        {
-                            <tr class="border-t border-gray-100">
-                                <td class="px-3 py-2">@f.ObjectType</td>
-                                <td class="px-3 py-2 font-mono text-xs">@f.Key</td>
-                                <td class="px-3 py-2">@f.UsagePercent.ToString("F1")%</td>
+                <div class="card overflow-hidden !p-0">
+                    <table class="min-w-full text-sm">
+                        <thead class="bg-surface-muted">
+                            <tr>
+                                <th class="px-4 py-2.5 text-left font-medium text-gray-600">Type</th>
+                                <th class="px-4 py-2.5 text-left font-medium text-gray-600">Key</th>
+                                <th class="px-4 py-2.5 text-left font-medium text-gray-600">Usage %</th>
                             </tr>
-                        }
-                    </tbody>
-                </table>
+                        </thead>
+                        <tbody>
+                            @foreach (var f in _result.Findings.Where(x => x.IsUnderused))
+                            {
+                                <tr class="border-t border-gray-100 hover:bg-surface-muted/50">
+                                    <td class="px-4 py-2.5">@f.ObjectType</td>
+                                    <td class="px-4 py-2.5 font-mono text-xs">@f.Key</td>
+                                    <td class="px-4 py-2.5">@f.UsagePercent.ToString("F1")%</td>
+                                </tr>
+                            }
+                        </tbody>
+                    </table>
+                </div>
             </div>
         }
     }

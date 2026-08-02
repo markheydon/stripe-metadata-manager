@@ -69,6 +69,11 @@ public sealed class MetadataAuditFlowTests
         await scope.Page.GetByRole(AriaRole.Button, new() { Name = "Delete metadata key" }).ClickAsync();
         await scope.Page.WaitForURLAsync("**/delete/confirm**");
         await scope.Page.GetByRole(AriaRole.Heading, new() { Name = "Confirm deletion" }).WaitForAsync();
+
+        var dialog = scope.Page.Locator("[role='dialog'][aria-modal='true']");
+        await dialog.WaitForAsync();
+        Assert.Equal("confirm-delete-title", await dialog.GetAttributeAsync("aria-labelledby"));
+
         Assert.Contains(_session.FirstUnderusedFindingKey, await scope.Page.ContentAsync());
     }
 }

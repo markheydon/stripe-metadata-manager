@@ -1,10 +1,20 @@
 window.stripeMetadataCharts = {
+  brandChartColors: function () {
+    const style = getComputedStyle(document.documentElement);
+    return {
+      fill: style.getPropertyValue('--color-brand-chart-fill').trim(),
+      stroke: style.getPropertyValue('--color-brand-chart-stroke').trim()
+    };
+  },
+
   renderBarChart: function (canvasId, labels, data) {
     const canvas = document.getElementById(canvasId);
     if (!canvas || typeof Chart === 'undefined') return;
 
     const existing = Chart.getChart(canvas);
     if (existing) existing.destroy();
+
+    const colors = this.brandChartColors();
 
     new Chart(canvas, {
       type: 'bar',
@@ -13,8 +23,8 @@ window.stripeMetadataCharts = {
         datasets: [{
           label: 'Usage %',
           data: data,
-          backgroundColor: 'rgba(79, 70, 229, 0.7)',
-          borderColor: 'rgba(79, 70, 229, 1)',
+          backgroundColor: colors.fill,
+          borderColor: colors.stroke,
           borderWidth: 1
         }]
       },
