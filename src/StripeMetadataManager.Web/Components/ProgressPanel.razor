@@ -1,0 +1,62 @@
+<div class="card">
+    <div class="flex items-center gap-2 mb-3">
+        @if (IsRunning)
+        {
+            <LucideIcon Name="loader" />
+        }
+        else
+        {
+            <LucideIcon Name="search" />
+        }
+        <h2 class="text-lg font-semibold text-gray-900">@Title</h2>
+    </div>
+    <p class="text-sm text-gray-600 mb-2">
+        Status:
+        <span class="font-medium @StatusClass" data-testid="progress-status">@StatusLabel</span>
+    </p>
+    @if (!string.IsNullOrEmpty(CurrentObjectType))
+    {
+        <p class="text-sm text-gray-600 mb-2">Current type: <span class="font-medium">@CurrentObjectType</span></p>
+    }
+    <p class="text-sm text-gray-600">
+        @if (!string.IsNullOrEmpty(CurrentObjectType))
+        {
+            <span>Objects in current type: <span class="font-medium">@ProcessedObjectCount</span> · </span>
+        }
+        Types completed: <span class="font-medium">@CompletedObjectTypes</span> / @TotalObjectTypes
+    </p>
+    @if (TotalObjectTypes > 0)
+    {
+        <div class="mt-3 h-2 bg-gray-200 rounded-full overflow-hidden">
+            <div class="h-full bg-brand-600 transition-all rounded-full" style="width: @(PercentComplete)%"></div>
+        </div>
+    }
+</div>
+
+@code {
+    [Parameter] public string Title { get; set; } = "Progress";
+    [Parameter] public string Status { get; set; } = "NotStarted";
+    [Parameter] public string? CurrentObjectType { get; set; }
+    [Parameter] public int ProcessedObjectCount { get; set; }
+    [Parameter] public int CompletedObjectTypes { get; set; }
+    [Parameter] public int TotalObjectTypes { get; set; }
+
+    private bool IsRunning => Status is "Running";
+    private int PercentComplete => TotalObjectTypes == 0 ? 0 : (CompletedObjectTypes * 100) / TotalObjectTypes;
+
+    private string StatusLabel => Status switch
+    {
+        "Running" => "Scanning",
+        "Completed" => "Complete",
+        "Failed" => "Failed",
+        _ => Status
+    };
+
+    private string StatusClass => Status switch
+    {
+        "Running" => "text-brand-700",
+        "Completed" => "text-green-700",
+        "Failed" => "text-red-700",
+        _ => "text-gray-900"
+    };
+}

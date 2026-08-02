@@ -1,0 +1,11 @@
+@page "/"
+@rendermode InteractiveServer
+@inject IStripeConnectionService ConnectionService
+@inject NavigationManager Navigation
+
+@code {
+    protected override void OnInitialized()
+    {
+        Navigation.NavigateTo(ConnectionService.IsConnected ? "/scan" : "/connect");
+    }
+}

@@ -1,0 +1,101 @@
+@font-face {
+  font-family: "Inter";
+  font-style: normal;
+  font-weight: 400 700;
+  font-display: swap;
+  src: url("/fonts/inter-latin.woff2") format("woff2");
+}
+
+@import "tailwindcss";
+@source "../**/*.razor";
+@source "../**/*.razor.css";
+
+@theme {
+  --font-sans: "Inter", ui-sans-serif, system-ui, sans-serif, "Apple Color Emoji",
+    "Segoe UI Emoji", "Segoe UI Symbol";
+
+  --color-brand-50: #f0effe;
+  --color-brand-100: #e0ddfc;
+  --color-brand-200: #c4bef9;
+  --color-brand-300: #a39af4;
+  --color-brand-400: #7f73ee;
+  --color-brand-500: #6a5de6;
+  --color-brand-600: #5b4fd9;
+  --color-brand-700: #4a3fc4;
+
+  --color-brand-chart-fill: rgb(91 79 217 / 0.7);
+  --color-brand-chart-stroke: rgb(91 79 217);
+
+  --color-surface: #f6f8fb;
+  --color-surface-muted: #f0f3f7;
+
+  --radius-card: 0.5rem;
+  --shadow-card: 0 1px 3px 0 rgb(0 0 0 / 0.04), 0 1px 2px -1px rgb(0 0 0 / 0.04);
+}
+
+@layer components {
+  .card {
+    @apply bg-white border border-gray-200/80 p-6;
+    border-radius: var(--radius-card);
+    box-shadow: var(--shadow-card);
+  }
+
+  .btn-primary {
+    @apply bg-brand-600 text-white px-4 py-2 rounded-md font-medium
+      hover:bg-brand-700 disabled:opacity-50 transition-colors
+      focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-500/30;
+  }
+
+  .btn-danger {
+    @apply bg-red-600 text-white px-4 py-2 rounded-md font-medium
+      hover:bg-red-700 disabled:opacity-50 transition-colors
+      focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-500/30;
+  }
+
+  .btn-secondary {
+    @apply px-4 py-2 border border-gray-300 rounded-md text-sm font-medium
+      text-gray-700 bg-white hover:bg-gray-50 transition-colors
+      focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-500/30;
+  }
+
+  .nav-link {
+    @apply text-gray-600 hover:text-brand-600 transition-colors;
+  }
+
+  .nav-link.active {
+    @apply text-brand-600 font-medium;
+  }
+
+  .input {
+    @apply w-full border border-gray-300 rounded-md px-3 py-2 text-sm
+      focus:outline-none focus:ring-2 focus:ring-brand-500/30 focus:border-brand-500;
+  }
+
+  .link {
+    @apply text-brand-600 hover:text-brand-700 hover:underline text-sm;
+  }
+
+  .badge-ok {
+    @apply text-green-700 bg-green-50 px-2.5 py-0.5 rounded-full text-xs font-medium;
+  }
+
+  .badge-warn {
+    @apply text-amber-700 bg-amber-50 px-2.5 py-0.5 rounded-full text-xs font-medium;
+  }
+
+  .page-title {
+    @apply text-2xl font-semibold tracking-tight text-gray-900;
+  }
+
+  .page-subtitle {
+    @apply text-sm text-gray-500;
+  }
+
+  .callout-warn {
+    @apply p-3 bg-amber-50 border border-amber-200 rounded-md text-sm text-amber-900;
+  }
+
+  .stat-tile {
+    @apply p-4 bg-surface-muted rounded-md border border-gray-200/80;
+  }
+}

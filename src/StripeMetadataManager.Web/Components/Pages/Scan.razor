@@ -1,0 +1,182 @@
+@page "/scan"
+@rendermode InteractiveServer
+@using StripeMetadataManager.Application.Dtos
+@using StripeMetadataManager.Application.Interfaces
+@inject IStripeConnectionService ConnectionService
+@inject IMetadataScanService ScanService
+@inject NavigationManager Navigation
+@implements IAsyncDisposable
+
+<div class="max-w-3xl mx-auto mt-8">
+    <h1 class="page-title mb-4">Metadata Scan</h1>
+
+    @if (!ConnectionService.IsConnected)
+    {
+        <UserErrorAlert Message="Not connected. Please connect to Stripe first." />
+        <a href="/connect" class="link">Go to Connect</a>
+    }
+    else
+    {
+        @if (!string.IsNullOrEmpty(_error))
+        {
+            <UserErrorAlert Message="@_error" />
+        }
+
+        <div class="mb-6">
+            <button data-testid="start-scan" @onclick="StartScanAsync" disabled="@_scanning" class="btn-primary">
+                @(_scanning ? "Scanning..." : "Start Scan")
+            </button>
+        </div>
+
+        @if (_progress is not null)
+        {
+            <ProgressPanel
+                Title="Scan Progress"
+                Status="@_progress.Status"
+                CurrentObjectType="@_progress.CurrentObjectType"
+                ProcessedObjectCount="@_progress.ProcessedObjectCount"
+                CompletedObjectTypes="@_progress.CompletedObjectTypes"
+                TotalObjectTypes="@_progress.TotalObjectTypes" />
+        }
+
+        @if (_result?.Errors.Length > 0)
+        {
+            <div class="mt-4 callout-warn">
+                <div class="flex items-start gap-2">
+                    <LucideIcon Name="alert-circle" />
+                    <div class="text-sm">
+                        <p class="font-medium mb-2">
+                            @if (_result.Status == "Failed")
+                            {
+                                <span>Scan failed.</span>
+                            }
+                            else
+                            {
+                                <span>Scan completed with errors on some object types.</span>
+                            }
+                        </p>
+                        <ul class="list-disc list-inside space-y-1">
+                            @foreach (var err in _result.Errors)
+                            {
+                                <li><span class="font-medium">@err.ObjectType</span>: @err.Message</li>
+                            }
+                        </ul>
+                        <p class="mt-2 text-amber-800">
+                            Check that your restricted key can read each object type listed above.
+                        </p>
+                    </div>
+                </div>
+            </div>
+        }
+
+        @if (_result is not null && _result.Status == "Completed")
+        {
+            <div class="mt-6">
+                <a data-testid="view-results-link" href="/results/@_result.ScanId" class="link font-medium">View full results →</a>
+                <h2 class="text-lg font-semibold mt-4 mb-2">Flagged keys (underused)</h2>
+                <div class="card overflow-hidden !p-0">
+                    <table class="min-w-full text-sm">
+                        <thead class="bg-surface-muted">
+                            <tr>
+                                <th class="px-4 py-2.5 text-left font-medium text-gray-600">Type</th>
+                                <th class="px-4 py-2.5 text-left font-medium text-gray-600">Key</th>
+                                <th class="px-4 py-2.5 text-left font-medium text-gray-600">Usage %</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            @foreach (var f in _result.Findings.Where(x => x.IsUnderused))
+                            {
+                                <tr class="border-t border-gray-100 hover:bg-surface-muted/50">
+                                    <td class="px-4 py-2.5">@f.ObjectType</td>
+                                    <td class="px-4 py-2.5 font-mono text-xs">@f.Key</td>
+                                    <td class="px-4 py-2.5">@f.UsagePercent.ToString("F1")%</td>
+                                </tr>
+                            }
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        }
+    }
+</div>
+
+@code {
+    private ScanProgressDto? _progress;
+    private MetadataScanResultDto? _result;
+    private string? _error;
+    private bool _scanning;
+    private PeriodicTimer? _timer;
+    private CancellationTokenSource? _pollCts;
+    private Guid? _scanId;
+
+    private async Task StartScanAsync()
+    {
+        _error = null;
+        _result = null;
+        _progress = null;
+        _scanning = true;
+        try
+        {
+            _scanId = await ScanService.StartScanAsync();
+            _progress = ScanService.GetScanProgress();
+            StartPolling();
+        }
+        catch (Exception ex)
+        {
+            _error = ex.Message;
+            _scanning = false;
+        }
+    }
+
+    private void StartPolling()
+    {
+        _pollCts?.Cancel();
+        _pollCts = new CancellationTokenSource();
+        _timer?.Dispose();
+        _timer = new PeriodicTimer(TimeSpan.FromSeconds(1));
+        _ = PollAsync(_pollCts.Token);
+    }
+
+    private async Task PollAsync(CancellationToken cancellationToken)
+    {
+        try
+        {
+            while (await _timer!.WaitForNextTickAsync(cancellationToken))
+            {
+                await RefreshProgressAsync();
+                if (!_scanning)
+                    break;
+            }
+        }
+        catch (OperationCanceledException)
+        {
+            // expected on dispose
+        }
+    }
+
+    private async Task RefreshProgressAsync()
+    {
+        _progress = ScanService.GetScanProgress();
+
+        if (_scanId.HasValue && _progress.Status is "Completed" or "Failed")
+        {
+            _result = ScanService.GetScanResult(_scanId.Value);
+            _scanning = false;
+
+            if (_progress.Status == "Failed")
+            {
+                _error = _result?.Errors.FirstOrDefault(e => e.IsFatal)?.Message
+                    ?? "Scan failed. Check the errors below and your API key permissions.";
+            }
+        }
+
+        await InvokeAsync(StateHasChanged);
+    }
+
+    public async ValueTask DisposeAsync()
+    {
+        _pollCts?.Cancel();
+        _pollCts?.Dispose();
+        _timer?.Dispose();
+    }
+}

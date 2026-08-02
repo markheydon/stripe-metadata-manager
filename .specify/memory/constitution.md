@@ -1,8 +1,8 @@
 <!--
 Sync Impact Report
-- Version change: (none) → 1.0.0
-- Modified principles: (initial adoption — no prior principles)
-- Added sections: Core Principles (6), Scope Discipline, Compliance Verification, Governance
+- Version change: 1.0.0 → 1.1.0
+- Modified principles: none
+- Added sections: Core Principles — VII. Warnings as Errors
 - Removed sections: none
 - Follow-up TODOs: none
 -->
@@ -80,6 +80,18 @@ or safely maintained.
 
 **Rationale**: Undocumented behavior cannot be reviewed, tested, or operated reliably.
 
+### VII. Warnings as Errors
+
+- Compiler, analyzer, and linter warnings MUST be treated as errors.
+- Builds and quality checks MUST fail when warnings are present.
+- Changes that introduce new warnings MUST resolve them before merge.
+- Warning suppressions MUST be explicit, narrowly scoped, and justified in the pull
+  request or feature specification; blanket or project-wide suppressions are not
+  permitted without an approved constitution amendment.
+
+**Rationale**: Warnings signal latent defects and accumulating debt; tolerating them
+weakens quality gates and allows regressions to pass unnoticed.
+
 ## Scope Discipline
 
 - Changes MUST be limited to the stated scope of the feature, fix, or amendment.
@@ -100,6 +112,8 @@ traceability.
   specification.
 - Complexity beyond what the specification requires MUST be justified in the plan or
   pull request description before merge.
+- Build and static-analysis output MUST report zero warnings for the change to pass
+  compliance review.
 
 **Rationale**: Principles without enforcement decay; every artifact is a compliance
 checkpoint.
@@ -109,7 +123,7 @@ checkpoint.
 - This constitution is the highest-order project governance document. It supersedes
   informal practice when they conflict.
 - Technology choices, libraries, frameworks, coding conventions, and tooling belong in
-  `tech-stack.md`, guidelines, or decision logs — not in this constitution.
+  `docs/tech-stack.md`, guidelines, or decision logs — not in this constitution.
 - Amendments require: (1) a documented rationale, (2) identification of affected
   principles, (3) a semantic version bump per policy below, and (4) update of
   `LAST_AMENDED_DATE`.
@@ -119,4 +133,4 @@ checkpoint.
 - Compliance review is expected at specification, planning, task generation, and pull
   request stages.
 
-**Version**: 1.0.0 | **Ratified**: 2026-07-31 | **Last Amended**: 2026-07-31
+**Version**: 1.1.0 | **Ratified**: 2026-07-31 | **Last Amended**: 2026-07-31

@@ -1,0 +1,70 @@
+@page "/results/{ScanId:guid}"
+@rendermode InteractiveServer
+@using StripeMetadataManager.Application.Dtos
+@using StripeMetadataManager.Application.Interfaces
+@inject IMetadataScanService ScanService
+
+<div class="max-w-5xl mx-auto mt-8">
+    <h1 class="page-title mb-2">Scan Results</h1>
+    <p class="page-subtitle mb-4">Point-in-time snapshot — Stripe data may have changed since the scan completed.</p>
+
+    @if (_result is null)
+    {
+        <UserErrorAlert Message="Scan results not found or scan not yet completed." />
+    }
+    else
+    {
+        @if (_result.Errors.Length > 0)
+        {
+            <div class="mb-4 callout-warn">
+                <p class="font-medium mb-2">Some object types could not be scanned:</p>
+                <ul class="list-disc list-inside space-y-1">
+                    @foreach (var err in _result.Errors)
+                    {
+                        <li><span class="font-medium">@err.ObjectType</span>: @err.Message</li>
+                    }
+                </ul>
+            </div>
+        }
+
+        <div class="mb-4 flex flex-wrap gap-4 items-center">
+            <label class="flex items-center gap-2 text-sm text-gray-700">
+                <input data-testid="underused-filter" type="checkbox" @bind="_underusedOnly" class="rounded border-gray-300 text-brand-600 focus:ring-brand-500/30" />
+                Underused only
+            </label>
+            <select @bind="_objectTypeFilter" class="input !w-auto">
+                <option value="">All types</option>
+                @foreach (var type in _objectTypes)
+                {
+                    <option value="@type">@type</option>
+                }
+            </select>
+        </div>
+
+        <div class="mb-6">
+            <UsageChart Findings="@FilteredFindings" />
+        </div>
+        <FindingTable ScanId="@ScanId" Findings="@FilteredFindings" />
+    }
+</div>
+
+@code {
+    [Parameter] public Guid ScanId { get; set; }
+
+    private MetadataScanResultDto? _result;
+    private bool _underusedOnly = false;
+    private string _objectTypeFilter = "";
+    private string[] _objectTypes = [];
+
+    private MetadataKeyFindingDto[] FilteredFindings =>
+        (_result?.Findings ?? [])
+            .Where(f => !_underusedOnly || f.IsUnderused)
+            .Where(f => string.IsNullOrEmpty(_objectTypeFilter) || f.ObjectType == _objectTypeFilter)
+            .ToArray();
+
+    protected override void OnParametersSet()
+    {
+        _result = ScanService.GetScanResult(ScanId);
+        _objectTypes = _result?.Findings.Select(f => f.ObjectType).Distinct().OrderBy(t => t).ToArray() ?? [];
+    }
+}

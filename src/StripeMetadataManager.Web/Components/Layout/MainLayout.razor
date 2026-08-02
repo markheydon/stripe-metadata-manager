@@ -1,0 +1,44 @@
+﻿@inherits LayoutComponentBase
+@using StripeMetadataManager.Application.Interfaces
+@inject IStripeConnectionService ConnectionService
+@inject NavigationManager Navigation
+
+<div class="min-h-screen bg-surface">
+    <header class="bg-white border-b border-gray-200/80">
+        <div class="max-w-5xl mx-auto px-4 py-4 flex items-center justify-between">
+            <a href="/" class="flex items-center gap-2.5 text-gray-900 hover:text-brand-600 transition-colors">
+                <svg class="w-7 h-7 text-brand-600" viewBox="0 0 28 28" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+                    <rect x="2" y="2" width="24" height="24" rx="6" fill="currentColor" fill-opacity="0.12"/>
+                    <path d="M9 10h10M9 14h7M9 18h10" stroke="currentColor" stroke-width="1.75" stroke-linecap="round"/>
+                    <circle cx="20" cy="18" r="2.5" fill="currentColor"/>
+                </svg>
+                <span class="text-lg font-semibold tracking-tight">Metadata Manager</span>
+            </a>
+            <nav class="flex items-center gap-5 text-sm">
+                <NavLink href="connect" class="nav-link" ActiveClass="active" Match="NavLinkMatch.Prefix">Connect</NavLink>
+                <NavLink href="scan" class="nav-link" ActiveClass="active" Match="NavLinkMatch.Prefix">Scan</NavLink>
+                @if (ConnectionService.IsConnected)
+                {
+                    <button @onclick="DisconnectAsync" class="text-red-600 hover:text-red-800 font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-500/30 rounded-md">Disconnect</button>
+                }
+            </nav>
+        </div>
+    </header>
+    <main class="max-w-5xl mx-auto px-4 py-8">
+        @Body
+    </main>
+</div>
+
+<div id="blazor-error-ui" class="hidden" data-nosnippet>
+    An unhandled error has occurred.
+    <a href="." class="reload">Reload</a>
+    <span class="dismiss">🗙</span>
+</div>
+
+@code {
+    private void DisconnectAsync()
+    {
+        ConnectionService.Disconnect();
+        Navigation.NavigateTo("/connect");
+    }
+}

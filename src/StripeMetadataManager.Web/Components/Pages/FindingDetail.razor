@@ -1,0 +1,81 @@
+@page "/results/{ScanId:guid}/finding/{ObjectType}/{*Key}"
+@rendermode InteractiveServer
+@using StripeMetadataManager.Application.Dtos
+@using StripeMetadataManager.Application.Interfaces
+@inject IMetadataScanService ScanService
+@inject IMetadataDeletionService DeletionService
+@inject NavigationManager Navigation
+
+<div class="max-w-3xl mx-auto mt-8" data-testid="finding-detail">
+    @if (_detail is null)
+    {
+        <UserErrorAlert Message="Finding not found." />
+    }
+    else
+    {
+        <h1 class="page-title mb-4">Finding Detail</h1>
+        <div class="grid grid-cols-2 gap-4 mb-6">
+            <div class="stat-tile">
+                <p class="text-xs text-gray-500 mb-1">Object type</p>
+                <p class="font-semibold">@_detail.ObjectType</p>
+            </div>
+            <div class="stat-tile">
+                <p class="text-xs text-gray-500 mb-1">Metadata key</p>
+                <p class="font-mono font-semibold">@_detail.Key</p>
+            </div>
+            <div class="stat-tile">
+                <p class="text-xs text-gray-500 mb-1">Objects with key</p>
+                <p class="font-semibold">@_detail.ObjectsWithKeyCount / @_detail.TotalObjectCount</p>
+            </div>
+            <div class="stat-tile">
+                <p class="text-xs text-gray-500 mb-1">Usage</p>
+                <p class="font-semibold">@_detail.UsagePercent.ToString("F1")%</p>
+            </div>
+        </div>
+
+        <h2 class="text-lg font-semibold mb-2">Affected object IDs</h2>
+        <ObjectIdList ObjectIds="@_detail.AffectedObjectIds" />
+
+        @if (_detail.IsUnderused)
+        {
+            <button @onclick="PrepareDelete" class="mt-6 btn-danger flex items-center gap-2">
+                <LucideIcon Name="trash" />
+                Delete metadata key
+            </button>
+        }
+
+        @if (!string.IsNullOrEmpty(_error))
+        {
+            <UserErrorAlert Message="@_error" class="mt-4" />
+        }
+    }
+</div>
+
+@code {
+    [Parameter] public Guid ScanId { get; set; }
+    [Parameter] public string ObjectType { get; set; } = "";
+    [Parameter] public string Key { get; set; } = "";
+
+    private MetadataKeyFindingDetailDto? _detail;
+    private string? _error;
+    private string _decodedKey = "";
+
+    protected override void OnParametersSet()
+    {
+        _decodedKey = Uri.UnescapeDataString(Key);
+        _detail = ScanService.GetFindingDetail(ScanId, ObjectType, _decodedKey);
+    }
+
+    private void PrepareDelete()
+    {
+        try
+        {
+            var preview = DeletionService.PrepareDeletion(ScanId, ObjectType, _decodedKey);
+            Navigation.NavigateTo($"/delete/confirm?token={preview.ConfirmationToken}");
+        }
+        catch (Exception ex)
+        {
+            _error = ex.Message;
+        }
+    }
+}

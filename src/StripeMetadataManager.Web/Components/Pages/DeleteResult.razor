@@ -1,0 +1,113 @@
+@page "/delete/result/{JobId:guid}"
+@rendermode InteractiveServer
+@using StripeMetadataManager.Application.Dtos
+@using StripeMetadataManager.Application.Interfaces
+@inject IMetadataDeletionService DeletionService
+@implements IAsyncDisposable
+
+<div class="max-w-3xl mx-auto mt-8">
+    <h1 class="page-title mb-4">Deletion Result</h1>
+
+    @if (_progress?.Status == "NotFound")
+    {
+        <UserErrorAlert Message="Deletion job not found." />
+        <a href="/scan" class="link mt-4 inline-block">Back to scan</a>
+    }
+    else if (_progress is not null && _result is null)
+    {
+        <ProgressPanel
+            Title="Deletion Progress"
+            Status="@_progress.Status"
+            ProcessedObjectCount="@_progress.ProcessedCount"
+            CompletedObjectTypes="@_progress.ProcessedCount"
+            TotalObjectTypes="@_progress.TotalCount" />
+    }
+
+    @if (_result is not null)
+    {
+        <div class="card mt-4">
+            <p class="text-sm">Status: <strong>@_result.Status</strong></p>
+            <p class="text-sm">Succeeded: <strong>@_result.SuccessCount</strong></p>
+            <p class="text-sm">Failed: <strong>@_result.FailureCount</strong></p>
+        </div>
+
+        @if (_result.Failures.Length > 0)
+        {
+            <h2 class="text-lg font-semibold mb-2 mt-6">Failures</h2>
+            <div class="card overflow-hidden !p-0">
+                <table class="min-w-full text-sm">
+                    <thead class="bg-surface-muted">
+                        <tr>
+                            <th class="px-4 py-2.5 text-left font-medium text-gray-600">Object ID</th>
+                            <th class="px-4 py-2.5 text-left font-medium text-gray-600">Type</th>
+                            <th class="px-4 py-2.5 text-left font-medium text-gray-600">Error</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        @foreach (var failure in _result.Failures)
+                        {
+                            <tr class="border-t border-gray-100">
+                                <td class="px-4 py-2.5 font-mono text-xs">@failure.ObjectId</td>
+                                <td class="px-4 py-2.5">@failure.ObjectType</td>
+                                <td class="px-4 py-2.5 text-red-700">@failure.ErrorMessage</td>
+                            </tr>
+                        }
+                    </tbody>
+                </table>
+            </div>
+        }
+
+        <a href="/scan" class="link mt-6 inline-block">Back to scan</a>
+    }
+</div>
+
+@code {
+    [Parameter] public Guid JobId { get; set; }
+
+    private DeletionProgressDto? _progress;
+    private DeletionResultDto? _result;
+    private PeriodicTimer? _timer;
+    private CancellationTokenSource? _pollCts;
+
+    protected override void OnInitialized()
+    {
+        _progress = DeletionService.GetDeletionProgress(JobId);
+        if (_progress.Status is "Completed" or "Failed")
+            _result = DeletionService.GetDeletionResult(JobId);
+        else if (_progress.Status == "NotFound")
+            _result = null;
+        else
+            StartPolling();
+    }
+
+    private void StartPolling()
+    {
+        _pollCts = new CancellationTokenSource();
+        _timer = new PeriodicTimer(TimeSpan.FromSeconds(1));
+        _ = PollAsync(_pollCts.Token);
+    }
+
+    private async Task PollAsync(CancellationToken cancellationToken)
+    {
+        try
+        {
+            while (await _timer!.WaitForNextTickAsync(cancellationToken))
+            {
+                _progress = DeletionService.GetDeletionProgress(JobId);
+                if (_progress.Status is "Completed" or "Failed")
+                {
+                    _result = DeletionService.GetDeletionResult(JobId);
+                    break;
+                }
+            }
+        }
+        catch (OperationCanceledException) { }
+    }
+
+    public async ValueTask DisposeAsync()
+    {
+        _pollCts?.Cancel();
+        _pollCts?.Dispose();
+        _timer?.Dispose();
+    }
+}

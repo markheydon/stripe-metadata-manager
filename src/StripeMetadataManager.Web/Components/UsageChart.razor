@@ -1,0 +1,102 @@
+@using StripeMetadataManager.Application.Dtos
+@using Microsoft.JSInterop
+@inject IJSRuntime JS
+@implements IAsyncDisposable
+
+<div class="card" data-testid="usage-chart">
+    <h3 class="text-sm font-semibold text-gray-700 mb-3">Usage by key</h3>
+    <div class="usage-chart-canvas" style="min-height: 200px;">
+        <canvas id="@CanvasId"
+                role="img"
+                aria-label="Bar chart of metadata key usage percentages, sorted by highest usage"
+                height="200"></canvas>
+    </div>
+</div>
+
+@code {
+    [Parameter, EditorRequired] public MetadataKeyFindingDto[] Findings { get; set; } = [];
+    [Parameter] public int MaxItems { get; set; } = 15;
+
+    private string CanvasId { get; set; } = $"chart-{Guid.NewGuid():N}";
+    private string? _lastRenderedSignature;
+    private bool _isRendering;
+    private DotNetObjectReference<UsageChart>? _dotNetRef;
+
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        if (firstRender)
+        {
+            _dotNetRef = DotNetObjectReference.Create(this);
+            await JS.InvokeVoidAsync("stripeMetadataCharts.registerReconnectHandler", _dotNetRef);
+        }
+
+        var signature = BuildSignature();
+        if (signature == _lastRenderedSignature || _isRendering)
+            return;
+
+        _isRendering = true;
+        try
+        {
+            var success = Findings.Length == 0
+                ? await JS.InvokeAsync<bool>("stripeMetadataCharts.destroyBarChart", CanvasId)
+                : await RenderChartAsync();
+
+            if (success)
+                _lastRenderedSignature = signature;
+        }
+        finally
+        {
+            _isRendering = false;
+        }
+    }
+
+    private string BuildSignature()
+    {
+        var findingSignature = string.Join("|",
+            Findings
+                .OrderBy(f => f.ObjectType, StringComparer.Ordinal)
+                .ThenBy(f => f.Key, StringComparer.Ordinal)
+                .Select(f => $"{f.ObjectType}:{f.Key}:{f.UsagePercent}:{f.IsUnderused}"));
+
+        return $"{MaxItems}|{findingSignature}";
+    }
+
+    private Task<bool> RenderChartAsync()
+    {
+        var items = Findings
+            .OrderByDescending(f => f.UsagePercent)
+            .Take(MaxItems)
+            .ToList();
+
+        var labels = items.Select(f => $"{f.ObjectType}:{f.Key}").ToArray();
+        var data = items.Select(f => (double)f.UsagePercent).ToArray();
+
+        return JS.InvokeAsync<bool>("stripeMetadataCharts.renderBarChart", CanvasId, labels, data).AsTask();
+    }
+
+    [JSInvokable]
+    public Task OnCircuitReconnected()
+    {
+        _lastRenderedSignature = null;
+        return InvokeAsync(StateHasChanged);
+    }
+
+    public async ValueTask DisposeAsync()
+    {
+        if (_dotNetRef is not null)
+        {
+            try
+            {
+                await JS.InvokeVoidAsync("stripeMetadataCharts.unregisterReconnectHandler", _dotNetRef);
+                await JS.InvokeVoidAsync("stripeMetadataCharts.destroyBarChart", CanvasId);
+            }
+            catch (JSDisconnectedException)
+            {
+                // Circuit already gone.
+            }
+
+            _dotNetRef.Dispose();
+            _dotNetRef = null;
+        }
+    }
+}
