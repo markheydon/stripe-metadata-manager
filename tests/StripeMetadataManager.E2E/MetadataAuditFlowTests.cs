@@ -29,15 +29,31 @@ public sealed class MetadataAuditFlowTests
         Assert.Contains(_session.ScanId.ToString(), scope.Page.Url, StringComparison.OrdinalIgnoreCase);
 
         await scope.Page.GetByText("Usage by key").WaitForAsync();
+        await PlaywrightTestHelpers.AssertUsageChartRenderedAsync(scope.Page);
         await scope.Page.Locator("table").WaitForAsync();
 
         var allRows = scope.Page.Locator("[data-testid='finding-row']");
         var allCount = await allRows.CountAsync();
         Assert.True(allCount > 0, "Expected at least one finding row to test filtering.");
 
+        var initialBarCount = await PlaywrightTestHelpers.GetUsageChartBarCountAsync(scope.Page);
+        Assert.True(initialBarCount > 0, "Expected the usage chart to render at least one bar.");
+        Assert.True(initialBarCount <= Math.Min(allCount, 15), "Chart should show at most 15 bars.");
+
         await scope.Page.GetByTestId("underused-filter").CheckAsync();
         var filteredCount = await allRows.CountAsync();
         Assert.True(filteredCount <= allCount);
+
+        if (filteredCount == 0)
+        {
+            Assert.True(await PlaywrightTestHelpers.IsUsageChartDestroyedAsync(scope.Page),
+                "Chart should be cleared when filters produce no findings.");
+        }
+        else
+        {
+            var filteredBarCount = await PlaywrightTestHelpers.GetUsageChartBarCountAsync(scope.Page);
+            Assert.Equal(Math.Min(filteredCount, 15), filteredBarCount);
+        }
 
         if (!_session.HasFindings || string.IsNullOrEmpty(_session.FirstFindingKey))
             return;

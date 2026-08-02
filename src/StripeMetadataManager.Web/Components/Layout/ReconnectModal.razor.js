@@ -37,7 +37,11 @@ async function retry() {
                 location.reload();
             } else {
                 reconnectModal.close();
+                window.stripeMetadataCharts?.notifyReconnect?.();
             }
+        } else {
+            reconnectModal.close();
+            window.stripeMetadataCharts?.notifyReconnect?.();
         }
     } catch (err) {
         // We got an exception, server is currently unavailable
@@ -50,6 +54,9 @@ async function resume() {
         const successful = await Blazor.resumeCircuit();
         if (!successful) {
             location.reload();
+        } else {
+            reconnectModal.close();
+            window.stripeMetadataCharts?.notifyReconnect?.();
         }
     } catch {
         reconnectModal.classList.replace("components-reconnect-paused", "components-reconnect-resume-failed");

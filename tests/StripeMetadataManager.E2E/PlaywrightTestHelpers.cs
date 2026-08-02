@@ -84,4 +84,31 @@ internal static class PlaywrightTestHelpers
         await page.WaitForLoadStateAsync(LoadState.DOMContentLoaded);
         await page.WaitForLoadStateAsync(LoadState.NetworkIdle);
     }
+
+    public static async Task AssertUsageChartRenderedAsync(IPage page)
+    {
+        var chart = page.GetByTestId("usage-chart");
+        await chart.WaitForAsync();
+        await chart.Locator("canvas").WaitForAsync();
+
+        await page.WaitForFunctionAsync(@"() => {
+            const canvas = document.querySelector('[data-testid=""usage-chart""] canvas');
+            return canvas && typeof Chart !== 'undefined' && Chart.getChart(canvas) != null;
+        }", new PageWaitForFunctionOptions { Timeout = 30_000 });
+    }
+
+    public static Task<int> GetUsageChartBarCountAsync(IPage page) =>
+        page.EvaluateAsync<int>(@"() => {
+            const canvas = document.querySelector('[data-testid=""usage-chart""] canvas');
+            if (!canvas || typeof Chart === 'undefined') return -1;
+            const chart = Chart.getChart(canvas);
+            return chart ? chart.data.labels.length : 0;
+        }");
+
+    public static Task<bool> IsUsageChartDestroyedAsync(IPage page) =>
+        page.EvaluateAsync<bool>(@"() => {
+            const canvas = document.querySelector('[data-testid=""usage-chart""] canvas');
+            if (!canvas || typeof Chart === 'undefined') return true;
+            return Chart.getChart(canvas) == null;
+        }");
 }
