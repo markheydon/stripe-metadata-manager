@@ -9,7 +9,7 @@ window.stripeMetadataCharts = {
 
   renderBarChart: function (canvasId, labels, data) {
     const canvas = document.getElementById(canvasId);
-    if (!canvas || typeof Chart === 'undefined') return;
+    if (!canvas || typeof Chart === 'undefined') return false;
 
     const existing = Chart.getChart(canvas);
     if (existing) existing.destroy();
@@ -42,5 +42,7 @@ window.stripeMetadataCharts = {
         }
       }
     });
+
+    return true;
   }
 };

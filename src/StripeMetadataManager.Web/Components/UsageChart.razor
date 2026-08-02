@@ -14,20 +14,20 @@
     private string CanvasId { get; set; } = $"chart-{Guid.NewGuid():N}";
     private string? _lastRenderedSignature;
 
-    protected override async Task OnParametersSetAsync()
+    protected override async Task OnAfterRenderAsync(bool firstRender)
     {
         var signature = BuildSignature();
         if (signature == _lastRenderedSignature || Findings.Length == 0)
             return;
 
-        _lastRenderedSignature = signature;
-        await RenderChartAsync();
+        if (await RenderChartAsync())
+            _lastRenderedSignature = signature;
     }
 
     private string BuildSignature() =>
         string.Join("|", Findings.Select(f => $"{f.ObjectType}:{f.Key}:{f.UsagePercent}:{f.IsUnderused}"));
 
-    private async Task RenderChartAsync()
+    private async Task<bool> RenderChartAsync()
     {
         var items = Findings
             .OrderByDescending(f => f.UsagePercent)
@@ -37,7 +37,7 @@
         var labels = items.Select(f => $"{f.ObjectType}:{f.Key}").ToArray();
         var data = items.Select(f => (double)f.UsagePercent).ToArray();
 
-        await JS.InvokeVoidAsync("stripeMetadataCharts.renderBarChart", CanvasId, labels, data);
+        return await JS.InvokeAsync<bool>("stripeMetadataCharts.renderBarChart", CanvasId, labels, data);
     }
 
     public ValueTask DisposeAsync() => ValueTask.CompletedTask;
